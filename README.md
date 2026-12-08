@@ -1,77 +1,77 @@
-# P4can-universal-noreboot
+# P4can-No-Reboot `v3.29.3-pressp2-nr3` — 免重启修复固件
 
-**P4-CAN Universal Unlock `v3.35.3-norestart3`** — upstream v3.35.3 with the No-Reboot (anti-restart) feature ported back on top, plus Wi-Fi uplink and standalone packet capture.
+这是本仓库的第二个 Release，提供的是 **[baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) `v3.29.3-pressp2` 的免重启修复版**（`pressp2-nr3`）32 MB 整片线刷包。
 
-> **`norestart3` fixes the remaining vehicle-restart bug in `norestart2`.** See [the changelog](CHANGELOG.md) and [the anti-restart rules](#how-the-anti-restart-feature-works). Firmware is a drop-in OTA upgrade from `norestart2` — partition layout and all NVS settings are unchanged.
+> **✅ 已上车验证：修复后车机没有再重启。** 原 `pressp2` 装车会反复重启的问题已解决。
+>
+> 说明：本 Release 发布的二进制来自 **baicyber/P4can-No-Reboot** 项目，不是本仓库源码编译的产物。
 
-> 中文说明：[README.zh-CN.md](README.zh-CN.md)
+## 这个固件是什么
 
-## What this is
+P4-CAN 是针对特斯拉的 CAN 总线解锁盒，刷在 ESP32-P4（32 MB Flash）上，通过 CAN 总线读-改-重发 `0x331 DAS_autopilotConfig` 帧来实现 TLSSC / 召唤等功能的解锁。
 
-This is **not** a fork of one project — it merges the best of two:
+- **基线**：baicyber/P4can-No-Reboot `v3.29.3-pressp2`（2026-12-07 发布）
+- **本版**：`v3.29.3-pressp2-nr3` —— 只重写免重启模块 `feifan_eap_norestart.h` 的补发规则，其余（页面、CAN、Web API、Wi-Fi 中继、抓包、分区表）与 `pressp2` 完全一致
+- **目标硬件**：ESP32-P4 REV3 / **32 MB Flash** / 分区 `app5M_fat24M_32MB` —— ⚠️ 16 MB 或 REV1 板子刷了会变砖
 
-| Source | What was taken |
-| --- | --- |
-| [06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock) tag `3.35.3` | The entire upstream v3.35.3 codebase as the baseline: lighting page, CAN GPIO settings, SmartShift, battery preheating (beta), R79 injection fix, FSD visualisation, service mode, zh-CN dashboard, 3-controller TWAI driver, and all upstream fixes |
-| [baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) `v3.29.3` + rebootfix | The **TLSSC anti-restart** feature (and the Banned-Car / TLSSC-Restore primitives it depends on), plus the **Wi-Fi uplink relay** and **standalone packet capture** page that upstream does not have |
+## 实现的功能
 
-Since upstream v3.31 the Banned Car / TLSSC Restore code and the dedicated `0x331` path were **removed** upstream — but the anti-restart feature is built exactly on those. They were therefore rebuilt as a self-contained module (`tlssc_norestart.h`) with its own NVS namespace `tlsscnr`, leaving upstream's `features` blob untouched.
+免重启的核心思路：车机（MCU）只在自己启动时读一次 `0x331 DAS_autopilotConfig` 并锁存。如果那一刻总线上没有"已解锁"的 `0x331`，车机就锁存"封禁"，随即自行重启去重读 —— 挂 P 档时就是反复黑屏。这个固件把补丁帧**提前到车机读配置之前**放进总线：
 
-## What was done in this merge
+1. **缓存真实帧**：车端发出的 `0x331` 存到 NVS（固定 6 字节）；
+2. **改一个字节**：`byte0 = (原值 & 0xC0) | 0x1B`，只把低 6 位写成 TLSSC 解锁值，其余不动；
+3. **掐点补发**：车辆从休眠/断电唤醒时开 60 s 窗口（10 Hz、≤600 帧），让车机启动时读到解锁配置；
+4. **让位不添乱**：车端开始发 `0x331` 就让位，不与之交替注入；车机静默 6 s（判定重启）才恢复；
+5. **有界重开**：窗口结束后如车机又重启，最多再开 2 次窗口（每轮上电共 ≤3 次），休眠总线绝不补发。
 
-**Copied verbatim from No-Reboot (byte-identical):**
-- `p4_uplink.h` — Wi-Fi uplink relay (AP+STA + NAPT + DNS sync)
-- `feifan_capture.h` — standalone capture ring buffer (PSRAM-first, 16k rows)
+沿用 `pressp2` 的其余功能：被封车辆 / TLSSC 恢复读改重发、Wi-Fi 中继（AP+STA + NAPT + DNS）、独立抓包（CSV 导出）、中文/英文仪表盘、三张设置卡片。
 
-**Re-written from scratch (new code, behaviour-matched to the originals):**
-- `tlssc_norestart.h` (~460 lines) — Banned Car + TLSSC Restore + anti-restart replay. The upstream equivalent was deleted in 3.31, and No-Reboot's rebootfix binary is closed-source, so the module was re-implemented from documented behaviour: the 3.29.3 open source (patch formula, window parameters, NVS layout — byte-for-byte equal) and the rebootfix README/PR #15 semantics.
-- `web_api.h` additions — `/api/tlssc-nr/*`, `/api/wifi/uplink`, `/api/capture/*` handlers (294 added lines, 0 deletions)
-- Both dashboards — three new settings cards injected (337 added lines each, 0 deletions)
+## 主要修复了什么
 
-**Wiring glue (minimal, additive only):**
-- `can_runtime.h` — one `case 0x331` observer + three capture observe points (upstream's CAN-B dispatch table has **no** `0x331` case, so nothing is shadowed)
-- `p4_network.h` — start Wi-Fi as `WIFI_AP_STA` when the uplink relay is enabled
-- `P4can-universal-noreboot.ino` — config load, replay task spawn, uplink loop tick, version string
+原 `pressp2` 的免重启模块是早期实现，有六处问题导致装车后仍会重启，**前三条是直接诱因**：
 
-Full details: [MERGE_EN.md](MERGE_EN.md) (English) / [MERGE.md](MERGE.md) (Chinese).
+| # | 原做法 | 后果 |
+|---|---|---|
+| 1 | 缓存按 **8 字节**落盘并补发（原车是 6 字节） | 断电重启后从 NVS 读回的永远是 8 字节 DLC，总线上出现长度不一致的 `0x331` |
+| 2 | P4 一上电就开 60 s 窗口，不管车睡没睡 | 向休眠总线 10 Hz 连发 60 s，拖住整车网络 |
+| 3 | 让位门槛只有 **2 s** | 原车 `0x331` 间隔 >2 s 时变成「真帧 / 补发帧」交替注入 |
+| 4 | 运行中点开开关立刻重开窗口 | 等于向已唤醒的车机连写 `0x331` |
+| 5 | 窗口 60 s 到期后不再补发 | 车机之后任何一次自行重启都回到封禁循环 |
+| 6 | 缓存写 NVS 在 CAN 任务里 | 落盘阻塞收帧 |
 
-## How the anti-restart feature works
+本版对应改动：缓存固定 6 字节（新键 `eapHex6`，启动删旧 `eapHex`）、只在车辆唤醒时开窗、车端只让位不结束（静默 6 s 恢复）、有界重开 ≤3 次、NVS 落盘移到 `loop()`、点开关不立刻开窗。
 
-A "banned" vehicle's AP computer latches `0x331 DAS_autopilotConfig` **once at boot**. Upstream only did read-modify-write on frames the car itself sends — so at the moment the AP computer boots, no patched frame exists on the bus, the car latches "banned", and every power cycle needs a manual vehicle restart. The anti-restart module moves the patch **before** the AP computer reads its config:
+## 参考了什么
 
-1. **Cache the genuine frame — exactly 6 bytes.** Every `0x331` frame the car sends is stored (latest one, NVS key `hex6`, written from `loop()` so the CAN task is never blocked). `norestart2` stored 8 bytes — the car's frame is 6 — so a power cycle replayed a wrong-DLC frame; that cache key is deleted at startup.
-2. **Patch one byte.** `byte0 = (orig & 0xC0) | 0x1B` — top 2 flag bits preserved, low 6 bits forced to the TLSSC-unlock value. Minimal footprint, nothing else in the frame is touched.
-3. **Replay only when the car wakes.** A 60 s window (10 Hz, ≤600 frames, 6-byte DLC) opens when the vehicle transitions from sleep/power-off to awake, detected on the live bus (a hardware cold boot, or an epoch/bus-silence wake). A *software* reboot of the P4 (OTA, watchdog, app restart) or toggling a switch at runtime does **not** open a window — the car may still be awake and would see nothing to patch.
-4. **Yield, don't abort.** When the car's own `0x331` appears, replay yields but the window stays open. Replay resumes only after the car's `0x331` has been silent for 6 s — so a stock frame arriving every few seconds no longer produces an alternating genuine/replay pattern on the bus (a known restart trigger).
-5. **Bounded re-arm.** After a window ends (timeout / 600 frames), if `0x331` goes silent ≥6 s and the bus is still alive, one more window opens — this catches a head unit that restarts while the car stays awake. Re-arms are capped at **3 per power cycle** (`wakeRearms` in status/UI), and no window opens at all while the bus is asleep. Transmission goes through the shared TX-barrier mutex; busy is counted as "yielded", not "failed".
+免重启的开窗 / 让位 / 收尾规则移植自 **[Kaiser-DMr/p4can-firmware-ban-reboot-fix](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix)** 的 `eapnr5` / `eapnr7` 实现（只取"免重启补发"这一条路，爆闪与无拨杆手势未移植）。
 
-Result: the AP computer reads the unlock-enabled config the moment it boots, the consistency check passes, Summon/TLSSC works, and **no vehicle restart is needed**. Action is gated on both *Banned Car* **and** *TLSSC Restore* being enabled; with no cached frame nothing is ever sent.
+## 感谢上游
 
-**Upgrading from `norestart2`:** the first wake after flashing will not replay (the bad 8-byte cache is removed). Let the car send one `0x331` — a fresh 6-byte cache is captured and stored, and every subsequent wake replays automatically.
+- [baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) — 提供固件本体、免重启功能与 rebootfix 行为参考（MIT）
+- [Kaiser-DMr/p4can-firmware-ban-reboot-fix](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix) — 免重启根因分析与 eapnr5/7 修复实现
+- [06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock) — 上游 v3.35.3 基线（GPL-3.0）
 
-## Firmware
+## 验证
 
-Prebuilt binaries are in the [Releases](../../releases) page (`-ota.bin` for web-UI update, `-full.bin` for first flash / brick recovery, `en` and `zh` variants). SHA-256 in the release notes and `manifest.json`.
+- ✅ **实车验证通过**：上车后车机没有再重启
+- 主机端状态机测试 39 项断言全过（休眠不补发、唤醒开窗、让位不结束、静默 6 s 恢复、有界重开、6 字节 DLC、旧缓存清理等）
+- 编译自检通过：整片 33,554,432 B、内嵌页面与源码逐字节一致
 
-- Target: ESP32-P4 (rev 3.x / postv3), **32 MB flash**, partition scheme `app5M_fat24M_32MB` — same layout as existing No-Reboot firmware, so **OTA cross-upgrade works both ways** and NVS settings survive.
-- ⚠️ **32 MB boards only.** Flashing a 16 MB board will brick it.
-- Build: `arduino-cli` with esp32 core **3.3.12** (3.3.13 renamed TWAI HAL symbols and will not compile). `tools/build_local.sh` builds both variants.
+## 刷写说明
 
-## Safety & verification checklist (before driving)
+本文件是 **32 MB 整片镜像**（含 bootloader + 分区表），用于首次烧录或救砖：
 
-1. Version on the settings page must read `v3.35.3-norestart3`.
-2. Three new cards present: TLSSC anti-restart / Wi-Fi uplink / Packet capture.
-3. Enable Banned Car + TLSSC Restore; wait for `cacheValid=true`, `cacheLen=6` (`cacheHex` byte0 in `xx1B` form).
-4. `replayFail` and `echoFail` must stay **0**; `replayBusy > 0` is normal yielding. `armReason`/`endReason` show why a window opened/closed; `windows` ≤ `maxWindows` (3).
-5. After a sleep/wake cycle `windows` increments and replay covers the window; the vehicle head unit must **not** restart.
-6. Test on private/enclosed grounds. Do not use lighting/driving-affecting features on public roads.
+```bash
+esptool.py --chip esp32p4 -p <PORT> -b 460800 write_flash 0x0 P4can-unlock-more-v3.29.3-pressp2-nr3-full.bin
+```
 
-## License
+- 分区表与 `pressp2` 一致，可从现有固件 OTA 升级（OTA 包见本地升级包），NVS 状态不丢
+- 升级后第一次唤醒不会补发（旧 8 字节缓存被清掉），等车端发一次 `0x331` 重建 6 字节缓存
+- **【0x331免重启】开关需自行打开** —— 本版未改默认值；需同时打开「被封车辆 + TLSSC 恢复 + 0x331免重启」
+- 本包只修 `0x331` 时序这一类原因；USB 供电掉电或车机 300.12 系统引起的重启不在覆盖范围（状态里 `resetReason=15` 即掉电）
 
-GPL-3.0-or-later, following the upstream project's stated license (see [LICENSE](LICENSE)). The two verbatim-copied No-Reboot modules are MIT (its repo license); their headers retain the original notices. Upstream's own README is preserved at [docs/README-upstream-v3.35.3.md](docs/README-upstream-v3.35.3.md).
+## SHA-256
 
-## Credits
-
-- [06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock) — upstream base (GPL-3.0)
-- [baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) — anti-restart concept, rebootfix behaviour spec, Wi-Fi uplink & capture modules (MIT)
-- [kl79613/P4Can-automatic-shifting](https://github.com/kl79613/P4Can-automatic-shifting) — SmartShift (via upstream)
+```
+8934056294a0ee6360e8bcf6881c389cbb1317193b0758cd18a9  P4can-unlock-more-v3.29.3-pressp2-nr3-full.bin
+```

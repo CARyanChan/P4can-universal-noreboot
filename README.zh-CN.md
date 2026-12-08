@@ -1,77 +1,77 @@
-# P4can-universal-noreboot
+# P4can-No-Reboot `v3.29.3-pressp2-nr3` — 免重启修复固件
 
-**P4-CAN Universal Unlock `v3.35.3-norestart3`** —— 以下游 v3.35.3 为基线，把 No-Reboot 的免重启功能移植回来，外加 Wi-Fi 中继和独立抓包页。
+这是本仓库的第二个 Release，提供的是 **[baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) `v3.29.3-pressp2` 的免重启修复版**（`pressp2-nr3`）32 MB 整片线刷包。
 
-> **`norestart3` 修掉了 `norestart2` 残留的车机重启问题。** 见 [更新日志](CHANGELOG.md) 与 [免重启原理](#免重启的原理)。固件可从 `norestart2` 直接 OTA 升级——分区布局与全部 NVS 设置都不变。
+> **✅ 已上车验证：修复后车机没有再重启。** 原 `pressp2` 装车会反复重启的问题已解决。
+>
+> 说明：本 Release 发布的二进制来自 **baicyber/P4can-No-Reboot** 项目，不是本仓库源码编译的产物。
 
-> English: [README.md](README.md)
+## 这个固件是什么
 
-## 这是什么
+P4-CAN 是针对特斯拉的 CAN 总线解锁盒，刷在 ESP32-P4（32 MB Flash）上，通过 CAN 总线读-改-重发 `0x331 DAS_autopilotConfig` 帧来实现 TLSSC / 召唤等功能的解锁。
 
-这不是单一项目的 fork，而是**两个仓库各取所长的合并**：
+- **基线**：baicyber/P4can-No-Reboot `v3.29.3-pressp2`（2026-12-07 发布）
+- **本版**：`v3.29.3-pressp2-nr3` —— 只重写免重启模块 `feifan_eap_norestart.h` 的补发规则，其余（页面、CAN、Web API、Wi-Fi 中继、抓包、分区表）与 `pressp2` 完全一致
+- **目标硬件**：ESP32-P4 REV3 / **32 MB Flash** / 分区 `app5M_fat24M_32MB` —— ⚠️ 16 MB 或 REV1 板子刷了会变砖
 
-| 来源 | 取了什么 |
-| --- | --- |
-| [06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock) tag `3.35.3` | 上游 v3.35.3 全部代码作为基线：灯光整页、CAN GPIO 设置、SmartShift、电池预热（Beta）、R79 注入修复、FSD 可视化、服务模式、zh-CN 仪表盘、三控制器 TWAI 驱动，以及上游全部修复 |
-| [baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) `v3.29.3` + rebootfix | **TLSSC 免重启**功能（及其依赖的「被封车辆 + TLSSC 恢复」），以及上游没有的 **Wi-Fi 中继**和**独立抓包**页 |
+## 实现的功能
 
-上游自 v3.31 起**删除了** Banned Car / TLSSC Restore 代码和专用 `0x331` 路径——而免重启恰恰建立在这两者之上。因此它们被重建为独立模块（`tlssc_norestart.h`），使用单独的 NVS 命名空间 `tlsscnr`，完全不动上游 `features` 的 blob 布局。
+免重启的核心思路：车机（MCU）只在自己启动时读一次 `0x331 DAS_autopilotConfig` 并锁存。如果那一刻总线上没有"已解锁"的 `0x331`，车机就锁存"封禁"，随即自行重启去重读 —— 挂 P 档时就是反复黑屏。这个固件把补丁帧**提前到车机读配置之前**放进总线：
 
-## 本次合并做了什么
+1. **缓存真实帧**：车端发出的 `0x331` 存到 NVS（固定 6 字节）；
+2. **改一个字节**：`byte0 = (原值 & 0xC0) | 0x1B`，只把低 6 位写成 TLSSC 解锁值，其余不动；
+3. **掐点补发**：车辆从休眠/断电唤醒时开 60 s 窗口（10 Hz、≤600 帧），让车机启动时读到解锁配置；
+4. **让位不添乱**：车端开始发 `0x331` 就让位，不与之交替注入；车机静默 6 s（判定重启）才恢复；
+5. **有界重开**：窗口结束后如车机又重启，最多再开 2 次窗口（每轮上电共 ≤3 次），休眠总线绝不补发。
 
-**从 No-Reboot 原样拷贝（逐字节一致）：**
-- `p4_uplink.h` —— Wi-Fi 中继（AP+STA + NAPT + DNS 同步）
-- `feifan_capture.h` —— 独立抓包环缓冲（PSRAM 优先，1.6 万行）
+沿用 `pressp2` 的其余功能：被封车辆 / TLSSC 恢复读改重发、Wi-Fi 中继（AP+STA + NAPT + DNS）、独立抓包（CSV 导出）、中文/英文仪表盘、三张设置卡片。
 
-**从零重写（新代码，行为对齐原版）：**
-- `tlssc_norestart.h`（约 460 行）—— 被封车辆 + TLSSC 恢复 + 免重启补发。上游 3.31 已删除对应实现，No-Reboot 的 rebootfix 成品是闭源 bin，所以按**有据可查的行为**重新实现：3.29.3 开源部分（补丁公式、窗口参数、NVS 布局——逐字节一致）+ rebootfix README / PR #15 的语义。
-- `web_api.h` 新增 —— `/api/tlssc-nr/*`、`/api/wifi/uplink`、`/api/capture/*` 处理器（新增 294 行，删除 0 行）
-- 两套仪表盘 —— 注入三张设置卡片（各新增 337 行，删除 0 行）
+## 主要修复了什么
 
-**接线胶水（极小，纯增量）：**
-- `can_runtime.h` —— 一个 `case 0x331` 观察点 + 三处抓包观察点（上游 CAN B 分发表**没有** `0x331` 分支，不存在遮蔽）
-- `p4_network.h` —— 中继开启时以 `WIFI_AP_STA` 启动 Wi-Fi
-- `P4can-universal-noreboot.ino` —— 配置加载、补发任务、中继 loop 推进、版本号
+原 `pressp2` 的免重启模块是早期实现，有六处问题导致装车后仍会重启，**前三条是直接诱因**：
 
-完整细节见 [MERGE.md](MERGE.md)（中文）/ [MERGE_EN.md](MERGE_EN.md)（英文）。
+| # | 原做法 | 后果 |
+|---|---|---|
+| 1 | 缓存按 **8 字节**落盘并补发（原车是 6 字节） | 断电重启后从 NVS 读回的永远是 8 字节 DLC，总线上出现长度不一致的 `0x331` |
+| 2 | P4 一上电就开 60 s 窗口，不管车睡没睡 | 向休眠总线 10 Hz 连发 60 s，拖住整车网络 |
+| 3 | 让位门槛只有 **2 s** | 原车 `0x331` 间隔 >2 s 时变成「真帧 / 补发帧」交替注入 |
+| 4 | 运行中点开开关立刻重开窗口 | 等于向已唤醒的车机连写 `0x331` |
+| 5 | 窗口 60 s 到期后不再补发 | 车机之后任何一次自行重启都回到封禁循环 |
+| 6 | 缓存写 NVS 在 CAN 任务里 | 落盘阻塞收帧 |
 
-## 免重启的原理
+本版对应改动：缓存固定 6 字节（新键 `eapHex6`，启动删旧 `eapHex`）、只在车辆唤醒时开窗、车端只让位不结束（静默 6 s 恢复）、有界重开 ≤3 次、NVS 落盘移到 `loop()`、点开关不立刻开窗。
 
-「被封禁车辆」的车机会**在上电启动那一刻只读一次** `0x331 DAS_autopilotConfig` 并锁存。上游原本只做「车发一帧 → 我们改一帧」的旁路改写——车机启动瞬间总线上没有改过的帧，车机就锁存「封禁」，每轮上电都得人工重启车机。免重启模块把补丁**提前到车机读配置之前**：
+## 参考了什么
 
-1. **缓存真实帧——严格 6 字节。** 车端每发一帧 `0x331` 就存下来（只存最新一条，NVS 键 `hex6`，在 `loop()` 里落盘，不阻塞 CAN 任务）。`norestart2` 存的是 8 字节，而原车帧是 6 字节——断电重启后会补发出长度错误的帧；旧缓存键启动时会被删除。
-2. **只改一个字节。** `byte0 = (原值 & 0xC0) | 0x1B`——高 2 位标志原样保留，低 6 位强制写成 TLSSC 解锁值。改动面最小，帧里其他内容一律不碰。
-3. **只在车辆唤醒时补发。** 车辆从休眠/断电转为唤醒时（通过实时总线判定：硬件冷启动，或 epoch 变化 / 总线静默后恢复）开一个 60 秒窗口（10 Hz、最多 600 帧、6 字节 DLC）。P4 自己**软件重启**（OTA、看门狗、应用重启）或运行中切开关**不开窗**——车可能一直醒着，补发没有意义。
-4. **让位但不结束。** 车端自己的 `0x331` 出现时让位，但窗口不结束；只有车端 `0x331` 静默满 6 秒才恢复补发——这样原车帧间隔几秒时，总线上不会再出现「真帧 / 补发帧」交替注入（这是已知的重启诱因）。
-5. **有界重开。** 窗口结束（超时 / 600 帧）后，如果 `0x331` 静默 ≥6 秒且总线仍活，再开一个窗口——覆盖「车没断、车机单独重启」的场景。重开次数每轮上电**最多 3 次**（状态里的 `wakeRearms`）；总线休眠期间一个窗口都不开。发送走全固件共享的 TX 屏障互斥锁，锁忙单独计为「让位」，不算失败。
+免重启的开窗 / 让位 / 收尾规则移植自 **[Kaiser-DMr/p4can-firmware-ban-reboot-fix](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix)** 的 `eapnr5` / `eapnr7` 实现（只取"免重启补发"这一条路，爆闪与无拨杆手势未移植）。
 
-效果：车机醒来第一时间读到的就是「TLSSC 可用」的配置，一致性校验通过，召唤解锁即刻生效，**全程不需要重启车机**。功能仅在「被封车辆」+「TLSSC 恢复」两个开关同时打开时动作；没有缓存帧时什么都不发。
+## 感谢上游
 
-**从 `norestart2` 升级：** 刷完第一次唤醒不会补发（旧的 8 字节缓存被清掉）。让车端发一次 `0x331`，即重建 6 字节缓存；之后每次唤醒都会自动补发。
+- [baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) — 提供固件本体、免重启功能与 rebootfix 行为参考（MIT）
+- [Kaiser-DMr/p4can-firmware-ban-reboot-fix](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix) — 免重启根因分析与 eapnr5/7 修复实现
+- [06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock) — 上游 v3.35.3 基线（GPL-3.0）
 
-## 固件
+## 验证
 
-预编译固件在 [Releases](../../releases) 页（`-ota.bin` 网页升级用，`-full.bin` 首刷/救砖用，分 `en` 英文和 `zh` 中文两个变体）。SHA-256 见发布说明和 `manifest.json`。
+- ✅ **实车验证通过**：上车后车机没有再重启
+- 主机端状态机测试 39 项断言全过（休眠不补发、唤醒开窗、让位不结束、静默 6 s 恢复、有界重开、6 字节 DLC、旧缓存清理等）
+- 编译自检通过：整片 33,554,432 B、内嵌页面与源码逐字节一致
 
-- 编译目标：ESP32-P4（rev 3.x / postv3）、**32MB flash**、分区 `app5M_fat24M_32MB`——与现有 No-Reboot 固件布局相同，**可以互相 OTA 升级**，NVS 配置不丢。
-- ⚠️ **仅限 32MB 板子**，16MB 板刷了会砖。
-- 编译：`arduino-cli` + esp32 core **3.3.12**（3.3.13 改了 TWAI HAL 符号名，编不过）。`tools/build_local.sh` 一键编译两个变体。
+## 刷写说明
 
-## 上车前自检清单
+本文件是 **32 MB 整片镜像**（含 bootloader + 分区表），用于首次烧录或救砖：
 
-1. 设置页版本号必须是 `v3.35.3-norestart3`；
-2. 三张新卡片在位：TLSSC 免重启 / Wi-Fi 中继 / 抓包；
-3. 打开「被封车辆 + TLSSC 恢复」，等 `cacheValid=true`、`cacheLen=6`（`cacheHex` byte0 呈 `xx1B` 形式）；
-4. `replayFail` 和 `echoFail` 必须恒为 **0**；`replayBusy > 0` 属正常让位；`armReason`/`endReason` 显示开窗/结束原因；`windows` ≤ `maxWindows`（3）；
-5. 休眠唤醒一轮后 `windows` 应 +1，补发覆盖窗口期，车机**不重启**；
-6. 封闭场地测试；公共道路勿用影响灯光/驾驶的功能。
+```bash
+esptool.py --chip esp32p4 -p <PORT> -b 460800 write_flash 0x0 P4can-unlock-more-v3.29.3-pressp2-nr3-full.bin
+```
 
-## 许可证
+- 分区表与 `pressp2` 一致，可从现有固件 OTA 升级（OTA 包见本地升级包），NVS 状态不丢
+- 升级后第一次唤醒不会补发（旧 8 字节缓存被清掉），等车端发一次 `0x331` 重建 6 字节缓存
+- **【0x331免重启】开关需自行打开** —— 本版未改默认值；需同时打开「被封车辆 + TLSSC 恢复 + 0x331免重启」
+- 本包只修 `0x331` 时序这一类原因；USB 供电掉电或车机 300.12 系统引起的重启不在覆盖范围（状态里 `resetReason=15` 即掉电）
 
-GPL-3.0-or-later，跟随上游项目声明（见 [LICENSE](LICENSE)）。两个逐字节拷贝的 No-Reboot 模块为 MIT（其仓库许可证），文件头保留原始声明。上游原 README 保留在 [docs/README-upstream-v3.35.3.md](docs/README-upstream-v3.35.3.md)。
+## SHA-256
 
-## 致谢
-
-- [06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock) —— 上游基线（GPL-3.0）
-- [baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) —— 免重启思路、rebootfix 行为规范、Wi-Fi 中继与抓包模块（MIT）
-- [kl79613/P4Can-automatic-shifting](https://github.com/kl79613/P4Can-automatic-shifting) —— SmartShift（经上游引入）
+```
+8934056294a0ee6360e8bcf6881c389cbb1317193b0758cd18a9  P4can-unlock-more-v3.29.3-pressp2-nr3-full.bin
+```
