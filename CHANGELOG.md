@@ -1,3 +1,29 @@
+# P4-CAN Universal v3.35.3-norestart3 — 2026-12-08（免重启修复版）
+
+修复 `norestart2` 装车后仍会重启车机的问题。规则对齐 [Kaiser-DMr/p4can-firmware-ban-reboot-fix](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix) 的 eapnr5/eapnr7；只重写 `tlssc_norestart.h` 的补发规则，开关、NVS 命名空间 `tlsscnr`、`/api/tlssc-nr/*` 契约、双语文案、Wi-Fi 中继、抓包、分区表全部不变。
+
+根因（`norestart2` 的六处问题，前三处是直接诱因）：
+1. 缓存按 8 字节落盘并补发，原车 `0x331` 是 6 字节——断电重启后从 NVS 读回的永远是 8 字节 DLC，总线上出现长度不一致的帧；
+2. P4 一上电就开 60 s 窗口，不管车睡没睡，向休眠总线 10 Hz 连发；
+3. 让位门槛只有 2 s，原车帧间隔 >2 s 时变成「真帧 / 补发帧」交替注入；
+4. 运行中点开开关立刻重开窗；
+5. 窗口结束后重开无上限；
+6. 缓存写 NVS 在 CAN 任务里，阻塞收帧。
+
+改动：
+- 缓存固定 6 字节：新键 `hex6`，启动时删除旧的 8 字节 `hex`；落盘移到 `loop()`，不再阻塞 CAN 任务。
+- 只在车辆从休眠/断电唤醒时开窗；软件重启（OTA / 看门狗 / 应用重启）、运行中切开关都不开窗。
+- 车端 `0x331` 出现只让位、不结束窗口；静默满 6 s 才恢复补发，不再交替注入。
+- 窗口结束后 `0x331` 静默 ≥6 s 且总线仍活 → 再开一个窗口；每轮上电最多 3 次（`wakeRearms` / `windows`），总线休眠期间不开窗。
+- 状态 JSON 新增 `stockHold` / `armReason` / `endReason` / `windows` / `maxWindows` 等字段，页面兼容旧字段。
+
+验证：
+- 新增 `tests/test_tlssc_norestart_host.cpp` + `tests/stubs/`：40 项状态机断言全过。
+- esp32 core 3.3.12 编译 en/zh 两变体通过；OTA 首字节 `0xE9`，分区 32%，固件内含 `v3.35.3-norestart3` 与 `hex6`。
+- 未做实车验证。
+
+升级提示：从 `norestart2` OTA 升级后第一次唤醒不会补发——旧 8 字节缓存被清掉，需等车端发一次 `0x331` 重建 6 字节缓存。仍仅限 32 MB flash 板。
+
 # P4-CAN Universal v3.35.3-norestart1 — 2026-11-26（本地合并版，非上游发布）
 
 上游 v3.35.3 基线 + [P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) v3.29.3 的 TLSSC 免重启。详见 MERGE.md。

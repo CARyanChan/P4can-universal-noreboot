@@ -1,6 +1,8 @@
 # P4can-universal-noreboot
 
-**P4-CAN Universal Unlock `v3.35.3-norestart2`** — upstream v3.35.3 with the No-Reboot (anti-restart) feature ported back on top, plus Wi-Fi uplink and standalone packet capture.
+**P4-CAN Universal Unlock `v3.35.3-norestart3`** — upstream v3.35.3 with the No-Reboot (anti-restart) feature ported back on top, plus Wi-Fi uplink and standalone packet capture.
+
+> **`norestart3` fixes the remaining vehicle-restart bug in `norestart2`.** See [the changelog](CHANGELOG.md) and [the anti-restart rules](#how-the-anti-restart-feature-works). Firmware is a drop-in OTA upgrade from `norestart2` — partition layout and all NVS settings are unchanged.
 
 > 中文说明：[README.zh-CN.md](README.zh-CN.md)
 
@@ -37,15 +39,15 @@ Full details: [MERGE_EN.md](MERGE_EN.md) (English) / [MERGE.md](MERGE.md) (Chine
 
 A "banned" vehicle's AP computer latches `0x331 DAS_autopilotConfig` **once at boot**. Upstream only did read-modify-write on frames the car itself sends — so at the moment the AP computer boots, no patched frame exists on the bus, the car latches "banned", and every power cycle needs a manual vehicle restart. The anti-restart module moves the patch **before** the AP computer reads its config:
 
-1. **Cache the genuine frame.** Every `0x331` frame the car sends is stored (latest one, NVS, written at most once per power cycle).
+1. **Cache the genuine frame — exactly 6 bytes.** Every `0x331` frame the car sends is stored (latest one, NVS key `hex6`, written from `loop()` so the CAN task is never blocked). `norestart2` stored 8 bytes — the car's frame is 6 — so a power cycle replayed a wrong-DLC frame; that cache key is deleted at startup.
 2. **Patch one byte.** `byte0 = (orig & 0xC0) | 0x1B` — top 2 flag bits preserved, low 6 bits forced to the TLSSC-unlock value. Minimal footprint, nothing else in the frame is touched.
-3. **Replay at the right moment.** A 60 s replay window (10 Hz, ≤600 frames) opens when:
-   - the device boots and CAN-B becomes ready;
-   - the bus recovery epoch changes, or the whole bus goes silent then resumes (vehicle slept and woke);
-   - **`0x331` resumes after >15 s of silence** — the vehicle head unit restarted while the bus stayed alive. (This trigger was recovered by disassembling the closed-source rebootfix binary; its counter appears as `wakeRearms` in the status JSON/UI.)
-4. **Stop as soon as the car takes over.** When the car's own `0x331` returns fresh, replay stops immediately; after the window expires or 600 frames are sent it stops permanently. Transmission goes through the shared TX-barrier mutex with a 2 s yield when busy — busy is counted as "yielded", not "failed".
+3. **Replay only when the car wakes.** A 60 s window (10 Hz, ≤600 frames, 6-byte DLC) opens when the vehicle transitions from sleep/power-off to awake, detected on the live bus (a hardware cold boot, or an epoch/bus-silence wake). A *software* reboot of the P4 (OTA, watchdog, app restart) or toggling a switch at runtime does **not** open a window — the car may still be awake and would see nothing to patch.
+4. **Yield, don't abort.** When the car's own `0x331` appears, replay yields but the window stays open. Replay resumes only after the car's `0x331` has been silent for 6 s — so a stock frame arriving every few seconds no longer produces an alternating genuine/replay pattern on the bus (a known restart trigger).
+5. **Bounded re-arm.** After a window ends (timeout / 600 frames), if `0x331` goes silent ≥6 s and the bus is still alive, one more window opens — this catches a head unit that restarts while the car stays awake. Re-arms are capped at **3 per power cycle** (`wakeRearms` in status/UI), and no window opens at all while the bus is asleep. Transmission goes through the shared TX-barrier mutex; busy is counted as "yielded", not "failed".
 
 Result: the AP computer reads the unlock-enabled config the moment it boots, the consistency check passes, Summon/TLSSC works, and **no vehicle restart is needed**. Action is gated on both *Banned Car* **and** *TLSSC Restore* being enabled; with no cached frame nothing is ever sent.
+
+**Upgrading from `norestart2`:** the first wake after flashing will not replay (the bad 8-byte cache is removed). Let the car send one `0x331` — a fresh 6-byte cache is captured and stored, and every subsequent wake replays automatically.
 
 ## Firmware
 
@@ -57,11 +59,11 @@ Prebuilt binaries are in the [Releases](../../releases) page (`-ota.bin` for web
 
 ## Safety & verification checklist (before driving)
 
-1. Version on the settings page must read `v3.35.3-norestart2`.
+1. Version on the settings page must read `v3.35.3-norestart3`.
 2. Three new cards present: TLSSC anti-restart / Wi-Fi uplink / Packet capture.
-3. Enable Banned Car + TLSSC Restore; wait for `cacheValid=true` (`cacheHex` byte0 in `xx1B` form).
-4. `replayFail` and `echoFail` must stay **0**; `replayBusy > 0` is normal yielding.
-5. After a sleep/wake cycle `wakeRearms` increments and replay covers the window; the vehicle head unit must **not** restart.
+3. Enable Banned Car + TLSSC Restore; wait for `cacheValid=true`, `cacheLen=6` (`cacheHex` byte0 in `xx1B` form).
+4. `replayFail` and `echoFail` must stay **0**; `replayBusy > 0` is normal yielding. `armReason`/`endReason` show why a window opened/closed; `windows` ≤ `maxWindows` (3).
+5. After a sleep/wake cycle `windows` increments and replay covers the window; the vehicle head unit must **not** restart.
 6. Test on private/enclosed grounds. Do not use lighting/driving-affecting features on public roads.
 
 ## License

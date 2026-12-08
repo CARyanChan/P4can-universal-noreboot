@@ -80,7 +80,8 @@
 #include "json_writer_arduino.h"
 
 // 上游 v3.35.3 基线 + P4can-No-Reboot 的 TLSSC 免重启（含被封车辆/TLSSC 恢复）
-#define FW_VERSION "v3.35.3-norestart2"
+// norestart3：免重启补发规则对齐 p4can-firmware-ban-reboot-fix 的 eapnr5/7
+#define FW_VERSION "v3.35.3-norestart3"
 
 #include "continuous_ap_fsm_pure.h"
 #include "p4can_core_state.h"
@@ -378,5 +379,8 @@ void loop() {
 #endif
   // Wi-Fi 中继：每秒推进一次（连接/重试/NAPT/DNS），不阻塞任何总线。
   p4UpLoop();
+  // TLSSC 免重启：把 CAN 任务标记的新 0x331 缓存写进 NVS（每轮上电最多一次）。
+  // 放在 loop() 而不是 CAN 任务里，避免落盘阻塞收帧。
+  tlssNrService();
   vTaskDelay(pdMS_TO_TICKS(1000));
 }
