@@ -12,6 +12,15 @@
 
 **这一版换了整套界面外观，并修掉了一个让设置页基本没法用的脚本错误。** 免重启、无限召唤等所有功能逻辑与 v1.0.0 完全一致，没有改动。
 
+<table>
+  <tr>
+    <td align="center"><b>首页</b><br><img src="assets/screenshots/ui-home.png" width="260" alt="v1.1.0 首页"></td>
+    <td align="center"><b>设置页</b><br><img src="assets/screenshots/ui-settings.png" width="260" alt="v1.1.0 设置页"></td>
+  </tr>
+</table>
+
+> 截图取自 v1.1.0 实机页面（车型：Model Y 老款）。此时未接车，所以总线状态显示「等待中」，属正常。
+
 ### 界面：Liquid Glass 毛玻璃
 
 在原有组件之上叠了一层纯视觉样式，**没有改任何页面结构、元素 ID、交互行为或接口调用**——功能该在哪还在哪，只是全部换成了半透明毛玻璃质感。
