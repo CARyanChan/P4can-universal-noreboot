@@ -360,12 +360,12 @@ static bool canMaintenanceActive() {
 static void setCanTxAdministrativeHold(bool hold) {
   if (!canTxBarrierMutex) {
     canTxAdministrativeRequested = hold;
-    __atomic_store_n(&canTxAdministrativeHold, hold || canMaintenanceActive() || canUsbTxHeld(), __ATOMIC_RELEASE);
+    canTxAdministrativeHold = hold || canMaintenanceActive() || canUsbTxHeld();
     return;
   }
   if (xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) == pdTRUE) {
     canTxAdministrativeRequested = hold;
-    __atomic_store_n(&canTxAdministrativeHold, hold || canMaintenanceActive() || canUsbTxHeld(), __ATOMIC_RELEASE);
+    canTxAdministrativeHold = hold || canMaintenanceActive() || canUsbTxHeld();
     xSemaphoreGive(canTxBarrierMutex);
   }
 }
@@ -385,7 +385,7 @@ static esp_err_t canTxTwaiTransmitWithMaskTagged(
   esp_err_t err = ESP_ERR_INVALID_STATE;
   if (!canTxAdministrativeHold && twaiReady &&
       canTxBarrierAllowsMaskedPure(canTxBarrierState, expectedEpoch, requiredFreshMask))
-    err = p4CanSendB(msg, 0, traceSource);
+    err = p4CanSendB(msg, 0);
   xSemaphoreGive(canTxBarrierMutex);
   canBTraceRecordTx(msg, err, traceSource);
   return err;
@@ -432,7 +432,7 @@ static esp_err_t canTxTwaiTransmitWithMaskTaggedGuarded(
       canTxCancellationGenerationSnapshot(generation) == expectedGeneration &&
       canTxBarrierAllowsMaskedPure(
           canTxBarrierState, expectedEpoch, requiredFreshMask))
-    err = p4CanSendB(msg, 0, traceSource);
+    err = p4CanSendB(msg, 0);
   xSemaphoreGive(canTxBarrierMutex);
   canBTraceRecordTx(msg, err, traceSource);
   return err;
@@ -524,7 +524,7 @@ static bool canTxNativeASendTagged(const struct CanFrame *msg,
   esp_err_t traceResult = ESP_FAIL;
 
   if (allowed) {
-    errOut = p4CanSendFrame(msg, traceSource);
+    errOut = p4CanSendFrame(msg);
     traceResult = errOut;
     reason = nativeATxResultReasonPure(
         true, true, true, canTxBarrierState.epoch, canTxBarrierState.freshMask,
@@ -572,7 +572,7 @@ static bool canTxNativeASendTaggedGuarded(
   const bool allowed = generationValid && reason == NATIVE_A_TX_OK;
   esp_err_t traceResult = ESP_FAIL;
   if (allowed) {
-    errOut = p4CanSendFrame(msg, traceSource);
+    errOut = p4CanSendFrame(msg);
     traceResult = errOut;
     reason = nativeATxResultReasonPure(
         true, true, true, canTxBarrierState.epoch,
@@ -1250,7 +1250,10 @@ static void nagCfgLoadSafeDefaults() {
 static bool nagCfgPersistSnapshot(const NagConfig& config,
                           const ModeHConfigPure& human,
                           uint8_t variant, const NagScrollStoredSnapshot& scroll) {
-  if (nagNvsReadError) return false;
+  // 旧版（或版本不兼容）的 NAG 快照会在 nagCfgLoad() 里置 nagNvsReadError。
+  // 以前这里直接 return false，结果是「开关打不开、保存一律失败」，
+  // 唯一出路是整机 factory reset。坏快照本来就应该允许被一份有效配置覆盖：
+  // 真正判断能否写入的是 nvsCheckedWriteBlob()（NVS 打不开时它自己会失败）。
   NagStoredSnapshot stored = {};
   stored.version = 1u;
   stored.config = config;
@@ -1260,7 +1263,10 @@ static bool nagCfgPersistSnapshot(const NagConfig& config,
   stored.scroll = scroll;
   stored.variant = nagModeHVariantValidPure(variant)
       ? variant : nagModeHDefaultVariantPure();
-  return nvsCheckedWriteBlob("nag", "snapshot", &stored, sizeof(stored));
+  const bool ok = nvsCheckedWriteBlob("nag", "snapshot", &stored, sizeof(stored));
+  // 覆盖成功后这份快照已有效，解锁后续正常保存。
+  if (ok) nagNvsReadError = false;
+  return ok;
 }
 
 static bool nagCfgPersist(const NagConfig& config,

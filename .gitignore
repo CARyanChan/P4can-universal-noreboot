@@ -1,7 +1,0 @@
-build/
-build_*/
-*.elf
-*.map
-*.bin
-!docs/*.bin
-.DS_Store

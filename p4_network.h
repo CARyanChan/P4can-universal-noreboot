@@ -14,8 +14,8 @@ static P4NetworkPhase p4NetworkPhase = P4_NET_NOT_STARTED;
 static uint32_t p4NetworkHostVersion[3] = {};
 static uint32_t p4NetworkSlaveVersion[3] = {};
 
-// 由 p4_uplink.h 实现：上游中继开着时 Wi-Fi 必须以 AP+STA 起，
-// 否则下面的 WiFi.mode(WIFI_AP) 会把 STA 顶掉，中继永远连不上。
+// 由 p4_uplink.h 实现：中继开着时 Wi-Fi 必须以 AP+STA 起，
+// 否则 p4NetworkBeginWifi() 的 WIFI_AP 会把 STA 顶掉，上游永远连不上。
 static bool p4UplinkWanted();
 
 static const char *p4NetworkPhaseName() {
