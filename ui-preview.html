@@ -1218,6 +1218,7 @@ body.p4-2027 .quickMini.featureCard:has(input:checked) .p4HelpBtn{background:rgb
   var PROFILE={ok:true,setupMode:false,nvsError:false,profile:3,topology:2,turn:1,canA:'BODY',canB:'CHASSIS',canBusCount:3,nagSupported:true,nagTorqueSupported:true,nagTsl9Supported:true,advancedEapSupported:true,euUnlockSupported:true,pedalMapSupported:true};
   var traffic={};for(var n=1;n<=3;n++){traffic['can'+n+'State']=1;traffic['can'+n+'Ready']=true;traffic['can'+n+'TrafficSeen']=true;traffic['can'+n+'TrafficOnline']=true;traffic['can'+n+'TrafficAgeMs']=12*n;}
   var SNAP={nag:{torque:0.06,apActive:true},blink:{enabled:true,dasState:5,dasStateValid:true,delayMs:500},summon:{tlssc:true,summon:false},cantraffic:traffic,r79:{},s3xy:{bluetoothEnabled:true,pairedCount:0,connectedCount:0},lab3f8:{alcMode:0},system:{fwVersion:'1.1.0'}};
+  var LIGHT={ok:true,apForcedHighBeam:false,highBeamStrobe:false,rearFogStrobe:false,dynamicBrakeMode:0,running:false,apActive:false,stalkSupported:true,turn:1,turnName:'STALK',strobeRunning:false,apRunning:false,fogRunning:false,fogEdge:0,owner:0,ownerName:'none',txOk:0,txFail:0};
   var ULC={stalkConfirmSupported:true,stalkConfirmEnabled:false,alcMode:0,ulcBlindMode:255,ulcOffHighwayMode:255};
   var EAP={enabled:true,prereq:true,cacheValid:true,stockRx:0,replayOk:12,replayFail:0,cacheHex:'0x331'};
   var NAG={enabled:true,method:0,mode:7,hoRatePct:30,burstMs:180,pauseMs:900,targetId:880,apStateId:921,steeringId:370,torque:[]};
@@ -1233,6 +1234,8 @@ body.p4-2027 .quickMini.featureCard:has(input:checked) .p4HelpBtn{background:rgb
     else if(url.indexOf('/api/summon/stats')>=0)body={tlssc:true,summon:false};
     else if(url.indexOf('/api/blinkA/stats')>=0)body={enabled:true,dasState:5,dasStateValid:true,delayMs:500,noaSessionStateName:'READY'};
     else if(url.indexOf('/api/features')>=0)body={pedalMapSupported:true,apDriveProfileSupported:true,lab:true,s3xy:true,doorCancel:false,bannedSupported:true,banned:false,tlsscRestoreSupported:true,tlsscRestore:false};
+    else if(url.indexOf('/api/lighting/stats')>=0)body=LIGHT;
+    else if(url.indexOf('/api/lighting/update')>=0){var qs=url.split('?')[1]||'';new URLSearchParams(qs).forEach(function(v,k){LIGHT[k]=k==='dynamicBrakeMode'?Number(v):v==='1';});body=LIGHT;}
     else if(url.indexOf('/api/system/stats')>=0)body={fwVersion:'1.1.0',networkState:'READY'};
     return Promise.resolve(new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}}));
   };
@@ -1240,6 +1243,7 @@ body.p4-2027 .quickMini.featureCard:has(input:checked) .p4HelpBtn{background:rgb
   setTimeout(function(){try{document.body.classList.remove('setup-active');universalBootReady=true;var h=location.hash.replace('#','');if(['settings','feifan','lab','devices','home'].indexOf(h)>=0&&typeof showPage==='function')showPage(h);}catch(e){}},700);
 })();
 </script>
+
 <section aria-label="Vehicle profile setup" class="setupShell" id="vehicleSetup">
 <div class="setupInner">
 <div class="setupTop"><div class="setupBrand">TESLA UNLOCK</div><div class="setupMode" id="setupModeLabel">PROFILE SETUP MODE</div></div>
@@ -2064,14 +2068,25 @@ function capPoll(){
     capRefresh();
   },1500);
 }
-/* 灯光功能四个控件（作者灯光页） */
+/* 灯光功能四个控件（作者灯光页）。
+   updateLighting 定义在 P4CAN-FEIFAN-JS 那个 IIFE 里，跨 script 块只能走 window。
+   这里必须显式读 window.updateLighting：原先裸写 updateLighting，在全局作用域里
+   找不到（IIFE 没把它挂出来），点击开关只会抛 ReferenceError，开关纹丝不动。 */
 (function(){
   var binds=[['lightingAp','apForcedHighBeam'],['lightingHighStrobe','highBeamStrobe'],
              ['lightingRearFog','rearFogStrobe'],['lightingBrake','dynamicBrakeMode']];
   binds.forEach(function(pair){
     var el=document.getElementById(pair[0]);
     if(!el)return;
-    el.addEventListener('change',function(){updateLighting(pair[1]);});
+    el.addEventListener('change',function(){
+      var fn=window.updateLighting;
+      if(typeof fn!=='function'){
+        var st=document.getElementById('lightingStatus');
+        if(st)st.textContent='灯光脚本未就绪 · 请刷新页面 / Lighting script not ready · reload';
+        return;
+      }
+      try{var p=fn(pair[1]);if(p&&p.catch)p.catch(function(){});}catch(e){}
+    });
   });
 })();
 $('capStart').onclick=async()=>{
@@ -3406,54 +3421,109 @@ setTimeout(()=>{try{window.ffProbe&&window.ffProbe()}catch(e){}},1500);
   }
 
   /* 灯光功能（作者 v3.35.6「灯光功能」整页）。
-     四项状态全部来自 /api/lighting/stats；写入走 /api/lighting/update。 */
-  var lightingBusy=false, lightingSaved=null, lightingTimer=null;
+     四项状态全部来自 /api/lighting/stats；写入走 /api/lighting/update。
+
+     这一段有三个曾经让「整个模块点不动、顶栏还报未连接」的坑，改的时候别退回去：
+       1) updateLighting 必须挂到 window。控件绑定在另一个 script 块里，
+          裸写 updateLighting 在全局找不到，点了只会抛 ReferenceError。
+       2) 每次请求都要调 ok()。灯光面板打开时 pollTick 没有对应分支会整个停摆，
+          lastOk 不再刷新，4.2 s 后顶栏就翻成「未连接」。
+       3) lightingPoll 的选择器是 .panel.show，不是 .page.active（那是底部页的类）。 */
+  var lightingBusy=false, lightingSaved=null, lightingTimer=null, lightingError='';
+  function lightingLinkOk(){try{if(typeof ok==='function')ok();}catch(e){}}
+  function lightingErrText(code){
+    var zh=isZh();
+    var m={
+      'stalk-required':zh?'此车为无杆方案 · AP 远光与远光爆闪不可用':'Stalkless vehicle · AP high beam and strobe unavailable',
+      'save-failed-or-busy':zh?'保存失败 · CAN 发送闸门忙，请稍后重试':'Save failed · CAN TX gate busy, retry shortly',
+      'invalid-ap':zh?'参数无效 · apForcedHighBeam':'Invalid value · apForcedHighBeam',
+      'invalid-strobe':zh?'参数无效 · highBeamStrobe':'Invalid value · highBeamStrobe',
+      'invalid-fog':zh?'参数无效 · rearFogStrobe':'Invalid value · rearFogStrobe',
+      'invalid-brake-mode':zh?'参数无效 · dynamicBrakeMode':'Invalid value · dynamicBrakeMode',
+      'no-setting':zh?'未提交任何设置项':'No setting submitted'
+    };
+    if(m[code])return m[code];
+    return code?(zh?'操作失败 · ':'Failed · ')+code:(zh?'操作失败':'Failed');
+  }
+  /* 固件回来的状态必须是个像样的对象；错误体（{error:...}）不能当状态渲染，
+     否则四个开关会被刷成全关 + 全禁用，用户以为是自己点错了。 */
+  function lightingIsState(s){return !!(s&&typeof s==='object'&&!s.error);}
   function renderLighting(s){
     var a=q('lightingAp'),b=q('lightingHighStrobe'),f=q('lightingRearFog'),k=q('lightingBrake');
-    if(a){a.checked=!!(s&&s.apForcedHighBeam);a.disabled=lightingBusy||!s||!s.stalkSupported;}
-    if(b){b.checked=!!(s&&s.highBeamStrobe);b.disabled=lightingBusy||!s||!s.stalkSupported;}
-    if(f){f.checked=!!(s&&s.rearFogStrobe);f.disabled=lightingBusy||!s;}
-    if(k){k.value=String(s&&s.dynamicBrakeMode!==undefined?s.dynamicBrakeMode:0);k.disabled=lightingBusy||!s;}
+    var live=lightingIsState(s);
+    if(a){a.checked=!!(live&&s.apForcedHighBeam);a.disabled=lightingBusy||!live||!s.stalkSupported;}
+    if(b){b.checked=!!(live&&s.highBeamStrobe);b.disabled=lightingBusy||!live||!s.stalkSupported;}
+    if(f){f.checked=!!(live&&s.rearFogStrobe);f.disabled=lightingBusy||!live;}
+    if(k){k.value=String(live&&s.dynamicBrakeMode!==undefined?s.dynamicBrakeMode:0);k.disabled=lightingBusy||!live;}
     var st=q('lightingStatus');
-    if(st&&s){
-      var zh=isZh(), parts=[];
-      if(s.strobeRunning)parts.push(zh?'爆闪运行':'strobe on');
-      if(s.apRunning)parts.push(zh?'AP 远光':'AP beam');
-      if(s.fogRunning)parts.push((zh?'后雾灯 ':'fog ')+s.fogEdge+'/40');
-      parts.push((zh?'TX ':'TX ')+s.txOk+(s.txFail?' / fail '+s.txFail:''));
-      if(!s.stalkSupported)parts.push(zh?'此车为无杆方案':'stalkless vehicle');
-      st.textContent=parts.join(' · ');
+    if(!st)return;
+    var zh=isZh();
+    if(!live){
+      /* 拉不到状态时要说人话，不能一直停在 Loading… 让用户干等 */
+      st.textContent=lightingError||(zh?'未连接固件 · 读不到灯光状态':'Firmware not reachable · lighting state unavailable');
+      return;
     }
+    var parts=[];
+    if(s.strobeRunning)parts.push(zh?'爆闪运行':'strobe on');
+    if(s.apRunning)parts.push(zh?'AP 远光':'AP beam');
+    if(s.fogRunning)parts.push((zh?'后雾灯 ':'fog ')+s.fogEdge+'/40');
+    parts.push((zh?'TX ':'TX ')+s.txOk+(s.txFail?' / fail '+s.txFail:''));
+    if(!s.stalkSupported){
+      parts.push(s.turn===0
+        ?(zh?'车型未配置 · 请先到设置页选择车型':'Vehicle profile not set · pick a model in Settings first')
+        :(zh?'此车为无杆方案 · AP 远光与远光爆闪不可用':'Stalkless vehicle · AP high beam and strobe unavailable'));
+    }
+    st.textContent=parts.join(' · ');
   }
   function fetchLighting(){
-    return fetch('/api/lighting/stats',{cache:'no-store'}).then(function(r){return r.json();})
-      .then(function(d){lightingSaved=d;renderLighting(d);return d;});
+    return fetch('/api/lighting/stats',{cache:'no-store'}).then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.json();
+    }).then(function(d){
+      if(!lightingIsState(d))throw new Error((d&&d.error)||'bad-payload');
+      lightingSaved=d;lightingError='';lightingLinkOk();renderLighting(d);return d;
+    }).catch(function(e){
+      lightingSaved=null;renderLighting(null);throw e;
+    });
   }
   async function updateLighting(key){
-    if(lightingBusy||!lightingSaved)return;
+    if(lightingBusy)return;
+    /* 还没有固件真值时先拉一次，别让点击被静默吞掉 */
+    if(!lightingIsState(lightingSaved)){
+      try{await fetchLighting();}catch(e){return;}
+    }
     var map={apForcedHighBeam:'lightingAp',highBeamStrobe:'lightingHighStrobe',rearFogStrobe:'lightingRearFog'};
     var input=map[key], value=input?(q(input)&&q(input).checked?'1':'0'):(q('lightingBrake')?q('lightingBrake').value:'0');
     lightingBusy=true;renderLighting(lightingSaved);
     var st=q('lightingStatus');
     try{
-      lightingSaved=await fetch('/api/lighting/update?'+new URLSearchParams([[key,value]]),{method:'POST'})
-        .then(function(r){return r.json();});
+      var r=await fetch('/api/lighting/update?'+new URLSearchParams([[key,value]]),{method:'POST'});
+      var d=null;try{d=await r.json();}catch(e){}
+      /* 409 stalk-required / 503 save-failed-or-busy 都会带 JSON 回来，
+         不校验 r.ok 就会把错误体当状态存下来，界面上却写着「已保存」。 */
+      if(!r.ok||!lightingIsState(d))throw new Error((d&&d.error)||('HTTP '+r.status));
+      lightingSaved=d;lightingError='';lightingLinkOk();
       if(st)st.textContent=isZh()?'已保存':'Saved';
     }catch(e){
+      lightingError=lightingErrText(e&&e.message);
+      /* 写失败必须回读固件真值，避免开关停在一个固件并不认可的位置 */
       try{lightingSaved=await fetchLighting();}catch(x){lightingSaved=null;}
-      if(st)st.textContent=isZh()?'保存失败':'Update failed';
+      if(st)st.textContent=lightingError;
     }finally{lightingBusy=false;renderLighting(lightingSaved);}
   }
   function lightingPoll(on){
-    if(!on||lightingTimer)return;
+    if(!on){if(lightingTimer){clearInterval(lightingTimer);lightingTimer=null;}return;}
+    if(lightingTimer)return;
     lightingTimer=setInterval(function(){
-      if(!document.querySelector('.page.active#panelFeifanLamp'))return;
+      var p=document.getElementById('panelFeifanLamp');
+      if(!p||!p.classList.contains('show')||document.hidden||lightingBusy)return;
       fetchLighting().catch(function(){});
     },2000);
   }
-  /* openPanel 在另一个 script 块，跨块只能走 window —— 与 fetchWifi 同一做法 */
+  /* 控件绑定和 openPanel 都在别的 script 块，跨块只能走 window */
   window.fetchLighting=fetchLighting;
   window.lightingPoll=lightingPoll;
+  window.updateLighting=updateLighting;
   /* 就绪后拉一次：保证进面板前控件已解除 disabled（轮询只在面板打开时跑） */
   if(document.getElementById('lightingAp'))fetchLighting().catch(function(){});
 

@@ -1,10 +1,33 @@
-# P4can-No-Reboot v1.2.0
+# P4can-No-Reboot v1.2.1
 
 一个面向特斯拉的 **CAN 总线解锁固件**，刷在 Waveshare ESP32-P4-WIFI6 3×TWAI 开发板上。它在原车 CAN 总线上读取、改写、重发特定报文，实现**无限距离召唤**与 **TLSSC / 召唤解锁**，并修复了原版固件上车后**车机反复重启**的问题。
 
-> ✅ **已实车验证通过**：2021 款 Model Y 长续航，车机版本 **2026.26.300.12**，手套箱取电，刷入本固件后车机反复重启的问题**已解决**。
+> ✅ **已实车验证通过**：2021 款 Model Y 长续航，车机版本 **2026.26.300.12**，手套箱取电，刷入本固件后车机反复重启的问题**已解决**（v1.2.0 实测）。
 
 > ⚠️ **硬件要求**：仅支持 **32 MB Flash 的 REV3 板子**。16 MB 或 REV1 板子刷入会变砖，需 USB 救砖。
+
+---
+
+## v1.2.1 更新：修复「灯光功能」模块点不动、提示未连接
+
+**这一版只修灯光功能页的脚本缺陷，固件功能逻辑（CAN、Web API、抓包、免重启、召唤）一行未改。**
+
+有用户反馈：21 款 Model Y（车机 300.12）进入「灯光功能」后所有开关都点不动，点开就提示「未连接」。排查后确认**问题在前端页面，与 CAN 逻辑无关**：
+
+- **根因**——写开关用的 `updateLighting` 函数定义在一个 IIFE 内部，但没有挂到 `window`；而四个控件的事件绑定写在另一个 script 块里，裸调用在全局作用域找不到它，点开关只抛 `ReferenceError`，**请求根本没发出去**。
+- **「未连接」的来源**——全局轮询的面板分支里没有灯光面板，面板一打开轮询就提前返回；而灯光自己的请求从不刷新顶栏心跳，4.2 秒后顶栏被判为离线（中文显示「未连接」）。所以是**先掉线、再点不动**。
+- **顺带修掉三个隐藏问题**——灯光 2 秒轮询的选择器写错、从未执行过；写请求不校验状态码，固件返回 409/503 时界面仍显示「已保存」（假成功）；拉取失败时状态行永远停在 `Loading…`，看不到任何原因。
+
+修好后的行为：点击开关能真正写入固件；状态行实时显示爆闪 / AP 远光 / 后雾灯与 TX 计数；车型未配置时明确提示「车型未配置 · 请先到设置页选择车型」，而不是静默禁用。
+
+### 更新包
+
+| 文件 | 用途 |
+|---|---|
+| `firmware/P4can-unlock-noreboot-v1.2.1-full.bin` | 32 MB 整片镜像（bootloader + 分区表 + app），首次烧录 / 救砖 |
+| `firmware/P4can-unlock-noreboot-v1.2.1-ota.bin` | 仅 app 分区，**设置 → 固件更新** 网页 OTA 上传，保留 NVS 配置 |
+
+> 只修界面建议走 OTA 包；整片线刷会清空 NVS，需要重新选车型并重开开关。
 
 ---
 
@@ -111,10 +134,10 @@
 仓库 `firmware/` 下是 **32 MB 整片镜像**（含 bootloader + 分区表），用于首次烧录或救砖：
 
 ```bash
-esptool.py --chip esp32p4 -p <PORT> -b 460800 write_flash 0x0 firmware/P4can-unlock-noreboot-v1.2.0-full.bin
+esptool.py --chip esp32p4 -p <PORT> -b 460800 write_flash 0x0 firmware/P4can-unlock-noreboot-v1.2.1-full.bin
 ```
 
-也可在设置页用网页 OTA 上传 `firmware/P4can-unlock-noreboot-v1.2.0-ota.bin` 升级（A/B 分区，失败自动回滚）。
+也可在设置页用网页 OTA 上传 `firmware/P4can-unlock-noreboot-v1.2.1-ota.bin` 升级（A/B 分区，失败自动回滚）。
 
 > [!IMPORTANT]
 > **整片线刷会清空 NVS**，刷完需要重新选择车型并重新打开【0x331免重启】等开关。只升级界面或 app 时，建议用 OTA 包走网页升级，只写 app 分区，配置会保留。
@@ -123,12 +146,14 @@ esptool.py --chip esp32p4 -p <PORT> -b 460800 write_flash 0x0 firmware/P4can-unl
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
+| `P4can-unlock-noreboot-v1.2.1-full.bin` | 33,554,432 B | `50296652e8cc5bd158034bb6483a4ab983b4f51bcf71984b83acda90224534fa` |
+| `P4can-unlock-noreboot-v1.2.1-ota.bin` | 1,543,200 B | `89cb85e034650cbd9c1f43860f54dc16ac833800c2a6ffc9a109f6305dd17be8` |
 | `P4can-unlock-noreboot-v1.2.0-full.bin` | 33,554,432 B | `c5546be8c092cdeb145ff16e8efd67b6fb045dd35dd9ee34c5e0655b15e93d98` |
 | `P4can-unlock-noreboot-v1.2.0-ota.bin` | 1,541,344 B | `e09c23313f06aba56cccac052e81ffc49c6458e1277225addbda6efe9d19acea` |
 | `P4can-unlock-noreboot-v1.1.0-full.bin` | 33,554,432 B | `e6916d899cdea49f8a5016dbfa7c0d01b13dbac7f8db10eba53e35ab1bca0545` |
 | `P4can-unlock-noreboot-v1.0.0-full.bin` | 33,554,432 B | `8934056294a0ee6360e8bcf6881c389cbb1317193b0758cd598ab60759cd18a9` |
 
-内嵌页面（v1.2.0）：609,352 B，SHA-256 `d53b6fb9eaa912ca2b2608c83a91584afe88252055ddfc2a0b5c7352a5ae5978`；v1.1.0 为 603,132 B，SHA-256 `38ac7d94176e846656ff502d0cd2a12273d5285d64e2ba3a0c393343c97a46cf`。
+内嵌页面（v1.2.1）：613,448 B，SHA-256 `c43f51b16623a148e9f38ada573f6cfc1e9290569fb2e9d735afa1758ab4dc92`；v1.2.0 为 609,352 B，SHA-256 `d53b6fb9eaa912ca2b2608c83a91584afe88252055ddfc2a0b5c7352a5ae5978`；v1.1.0 为 603,132 B，SHA-256 `38ac7d94176e846656ff502d0cd2a12273d5285d64e2ba3a0c393343c97a46cf`。
 
 ### 2. 接线
 
@@ -173,7 +198,10 @@ esp32:esp32:esp32p4:ChipVariant=postv3,FlashSize=32M,PartitionScheme=app5M_fat24
 - **v1.1.0 页面实测**：板子下发页面与构建产物逐字节一致；无头浏览器加载 0 个脚本错误；车型正确显示、右上角保持"已连接"；轮询、重连探测、车型渲染、Wi-Fi / CAN GPIO / SmartShift 渲染等函数全部可用
 - **v1.2.0 构建校验**：Arduino-ESP32 3.3.12 编译通过，app 1,541,344 B（占 app 分区 32%）；整片镜像 33,554,432 B，bootloader / 分区表 / otadata 与 v1.1.0 镜像**逐字节一致**，仅 app 分区不同；`index_html.h` 解压结果与 `dashboard_source.html` 逐字节一致
 - **v1.2.0 页面校验**：页面内全部脚本块语法检查通过、DOM ID 无重复；仪表盘 JS 测试 3 组断言全过；`ui-preview.html` 无头浏览器渲染首页与设置页 0 个脚本错误
+- **v1.2.1 构建校验**：Arduino-ESP32 3.3.12 编译通过，app 1,543,200 B（占 app 分区 32%）；整片镜像 33,554,432 B，bootloader / 分区表 / otadata / FAT 区与 v1.2.0 镜像**逐字节一致**，仅 app 分区不同；`index_html.h` 解压结果与 `dashboard_source.html` 逐字节一致；`tools/verify_p4_crypto.py` 确认 NimBLE 的 7 个 ECC 符号全部绑定到包内自带的 TinyCrypt 对象
+- **v1.2.1 灯光模块仿真校验**：Node vm 端到端跑通——点击 AP 远光 / 远光爆闪 / 动态刹车灯均真正发出 `POST /api/lighting/update` 且固件侧状态改变；固件返回 409 `stalk-required` 时给出可读原因并正确禁用开关；灯光请求正常刷新顶栏心跳
 - ⚠️ **v1.2.0 尚未实车验证**：本版只做了主机端构建与页面渲染校验，未刷入实车
+- ⚠️ **v1.2.1 尚未实车验证**：灯光模块修复只做了主机端构建与仿真校验，需用户刷机后反馈确认
 
 > 本版只修 `0x331` 时序这一类重启原因；USB 供电掉电或车机系统本身引起的重启不在覆盖范围（状态里 `resetReason=15` 即掉电）。
 

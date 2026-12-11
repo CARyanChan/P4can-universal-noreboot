@@ -423,6 +423,11 @@ static String ffLightingConfigJson() {
   j += ",\"apActive\":"; j += ffLightApGate(millis()) ? "true" : "false";
   j += ",\"stalkSupported\":";
   j += (activeTurnSignalVariant == TURN_SIGNAL_STALK) ? "true" : "false";
+  /* 0 = 车型/转向方案未配置，1 = 有杆，2 = 无杆。
+     页面靠它区分「先去设置页选车型」和「这台车本来就没杆」，
+     两者都是 stalkSupported=false，但给用户的说法完全不同。 */
+  j += ",\"turn\":"; j += String((unsigned)activeTurnSignalVariant);
+  j += ",\"turnName\":\""; j += turnSignalVariantName(activeTurnSignalVariant); j += "\"";
   j += ",\"strobeRunning\":"; j += running ? "true" : "false";
   j += ",\"apRunning\":"; j += apRun ? "true" : "false";
   j += ",\"fogRunning\":"; j += fogBurst ? "true" : "false";
