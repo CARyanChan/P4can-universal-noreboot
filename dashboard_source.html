@@ -1175,6 +1175,43 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 [data-theme="dark"] body #panelOta .otaLast.bad{background:rgba(240,120,120,.10);color:#f0908f}
 /*P4CAN-OTA-CSS-END*/
 </style>
+<style id="P4CAN_SIMPLE_LAYOUT">
+/* Simple layout: compact home tiles + square quick cards in Settings. */
+body.p4-2027 .headerRight{display:flex;align-items:center;gap:7px;min-width:0}
+body.p4-2027 .nrStat{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:rgba(0,0,0,.05);font-size:9.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap;color:var(--muted);transition:background .3s,color .3s}
+body.p4-2027 .nrStat .nrDot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6;flex:0 0 6px}
+body.p4-2027 .nrStat.good{background:rgba(52,199,89,.14);color:#1f8a45}
+body.p4-2027 .nrStat.good .nrDot{background:#34c759;opacity:1}
+body.p4-2027 .nrStat.warn{background:rgba(255,159,10,.14);color:#b26a00}
+body.p4-2027 .nrStat.warn .nrDot{background:#ff9f0a;opacity:1}
+:root[data-theme="dark"] body.p4-2027 .nrStat{background:rgba(255,255,255,.09);color:rgba(255,255,255,.74)}
+:root[data-theme="dark"] body.p4-2027 .nrStat.good{background:rgba(52,199,89,.2);color:#7ee2a0}
+:root[data-theme="dark"] body.p4-2027 .nrStat.warn{background:rgba(255,159,10,.2);color:#ffc46b}
+body.p4-2027 .featureGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;margin:0}
+body.p4-2027 .settingsSquares{margin:4px 0 2px}
+body.p4-2027 .page[data-page="settings"] .card+.card{margin-top:10px}
+body.p4-2027 .quickMini.featureCard{position:relative;height:auto;min-height:140px;padding:15px 15px 46px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;gap:0;border-radius:22px;background:var(--card);color:var(--field-ink)}
+body.p4-2027 .featureCard .featureTop{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding-right:26px}
+body.p4-2027 .featureIcon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;background:rgba(var(--accent-rgb),.13);color:var(--accent)}
+body.p4-2027 .featureIcon svg{width:19px;height:19px;display:block}
+body.p4-2027 .featureName{margin-top:11px;font-size:15px;font-weight:650;line-height:1.22;letter-spacing:-.02em}
+body.p4-2027 .featureDesc{margin-top:5px;padding-right:2px;font-size:11.5px;line-height:1.35;color:inherit;opacity:.68}
+body.p4-2027 .featureCard .featureSwitch{position:absolute;right:15px;bottom:14px;margin:0}
+body.p4-2027 .quickMini.featureCard.squareCard{min-height:116px;padding:14px 14px 14px;cursor:pointer}
+body.p4-2027 .squareCard .featureTop{padding-right:0}
+body.p4-2027 .squareCard .featureDesc{padding-right:18px}
+body.p4-2027 .squareChev{position:absolute;right:14px;bottom:11px;font-size:17px;line-height:1;opacity:.4}
+body.p4-2027 .quickMini.featureCard:has(input:checked){background:var(--field-ink);color:var(--field)}
+body.p4-2027 .quickMini.featureCard:has(input:checked) .featureIcon{background:rgba(255,255,255,.16);color:var(--field)}
+body.p4-2027 .quickMini.featureCard:has(input:checked) .featureDesc{opacity:.74}
+body.p4-2027 .quickMini.featureCard:has(input:checked) .p4HelpBtn{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:var(--field)}
+@media(max-width:390px){
+  body.p4-2027 .featureCard .featureName{font-size:13.5px}
+  body.p4-2027 .featureCard .featureDesc{font-size:10.5px}
+  body.p4-2027 .quickMini.featureCard{min-height:132px;padding:13px 13px 44px}
+  body.p4-2027 .quickMini.featureCard.squareCard{min-height:108px;padding:12px}
+}
+</style>
 </head>
 <body class="p4-2027" data-ap="STANDBY">
 <section aria-label="Vehicle profile setup" class="setupShell" id="vehicleSetup">
@@ -1211,7 +1248,7 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 <div class="app">
 
 
-<header class="globaltop"><div class="logo">P4-CAN</div><div class="live" data-conn="">Connecting…</div></header>
+<header class="globaltop"><div class="logo">P4-CAN</div><div class="headerRight"><div class="nrStat" id="headerEapNr"><span class="nrDot"></span><span id="headerEapNrText">断电免重启 · —</span></div><div class="live" data-conn="">Connecting…</div></div></header>
 <main class="page active" data-page="home">
 <section class="hero"><div class="modeRow"><span class="apStateDot"></span><span id="apModeLabel">Autopilot off</span></div><div class="mode" id="apMode">Standby</div><div class="modeSub" id="apModeSub">Waiting for Autopilot to engage.</div><div class="metrics" id="homeMetrics">
 <div class="metric"><div class="v" id="torque">—</div><div class="k" id="homeNagSignalLabel">Stock torque Nm</div></div>
@@ -1223,8 +1260,8 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 <div class="quickMini" id="nagQuickTile"><div class="qt">Nag Killer</div><div class="qs" id="nagModeSub">Mode —</div><label class="toggle"><input id="nagToggle" type="checkbox"/><span class="track"></span></label></div>
 <div class="quickMini" id="blinkQuickTile"><div class="qt">Auto Blinker</div><div class="qs" id="blinkSub">NOA only</div><label class="toggle"><input id="blinkToggle" type="checkbox"/><span class="track"></span></label></div>
 <div class="quickMini"><div class="qt">TLSSC</div><div class="qs">AP only</div><label class="toggle"><input id="tlsscToggle" type="checkbox"/><span class="track"></span></label></div>
-<div class="quickMini tuUiHidden" id="alcQuickTile"><div class="qt">Off-Highway ALC</div><div class="qs" id="alcQuickSub">OFF · STOCK</div><label class="toggle"><input id="alcQuickToggle" type="checkbox"/><span class="track"></span></label></div>
 </section>
+<div class="sectionhead"><div class="sectiontitle">Status</div><div class="sectionnote">Live vehicle data</div></div>
 <div class="homeInjectionGrid">
 <section class="card homeFeatureCard homeR79Card">
 <div class="homeInjectionCopy"><div class="homeFeatureK">Injection · R79</div><div class="homeFeatureV warn" id="homeR79State">Waiting for CAN data</div><div class="homeFeatureReason" id="homeR79Reason">—</div><div class="homeFeatureLast">Last TX <span id="homeR79Last">—</span> ago</div></div>
@@ -1236,40 +1273,50 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 
 </div>
 </main>
-<main class="page" data-page="devices">
-<div class="pageTitle">Devices</div><div class="pageSub">S3XY Buttons paired directly to P4-CAN.</div>
-<section class="card deviceOverview">
-<div class="overviewTop"><div><div class="overviewTitle">S3XY Buttons</div><div class="overviewCount"><span id="pairedCount">0</span><small> / 3 paired</small></div></div><button class="addbtn" id="addDevice">+ Add Button</button></div>
-<div class="overviewLine" id="deviceOverviewLine">Checking Bluetooth…</div>
-<div class="overviewHint"><span id="deviceOverviewHint">Connection settings are managed automatically.</span><button class="inlineLink" id="wirelessShortcut">Wireless Settings ›</button></div>
-</section>
-<div class="sectionhead"><div class="sectiontitle">Paired Buttons</div><div class="sectionnote"><span id="registryCap">0 / 3</span></div></div>
-<div class="deviceList" id="deviceList"><div class="empty">No paired S3XY buttons.</div></div>
-<div class="devicesFootNote">Tap a button to configure actions, connection behavior or diagnostics.</div>
-</main>
 <main class="page" data-page="settings">
-<div class="pageTitle">Settings</div><div class="pageSub">Vehicle functions, wireless and device management.</div>
+<div class="pageTitle">Settings</div><div class="pageSub">Everyday features first, advanced tools last.</div>
 <section class="card profile profileCompact">
 <div class="profileCompactMain"><span class="profileBadge" id="activeProfileBadge">YL</span><div class="profileIdentity"><div class="profileEyebrow">Vehicle profile · locked at boot</div><span class="profileModel" id="activeProfileModel">Model Y L</span><div class="profileVersion" id="profileVersion">P4-CAN · —</div></div><button class="profileChangeInline" id="changeProfileBtn">Change</button></div>
 <div class="profileChips"><span id="activeProfileCan">Party + VH</span><span id="activeProfileTurn">STALK · 0x249</span><span id="activeProfileCaps">NAG · ADV EAP · EU</span></div>
 </section>
-<div class="sectionhead"><div class="sectiontitle">Features</div><div class="sectionnote">Vehicle functions</div></div>
+<section class="featureGrid settingsSquares">
+<article class="quickMini featureCard squareCard" data-panel="panelPedalMap" id="pedalMapSettingsRow">
+<div class="featureTop"><span class="featureIcon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.5-3.5"/><path d="M5.5 8.5 7 10M18.5 8.5 17 10"/></svg></span></div>
+<div class="featureName">Pedal Response</div>
+<div class="featureDesc" id="pedalMapSettingsDesc">Change acceleration response for this drive.</div>
+<span class="squareChev">›</span>
+</article>
+<article class="quickMini featureCard squareCard" data-panel="panelFeifanLamp">
+<div class="featureTop"><span class="featureIcon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.9.7-1.5 1.6-1.5 2.5h-4c0-.9-.6-1.8-1.5-2.5Z"/></svg></span></div>
+<div class="featureName">Lighting</div>
+<div class="featureDesc">AP high beam, strobe, rear fog and brake light</div>
+<span class="squareChev">›</span>
+</article>
+</section>
+<div class="sectionhead"><div class="sectiontitle">Quick controls</div><div class="sectionnote">Everyday driving</div></div>
+<section class="card">
+<div class="listrow clickable" data-panel="panelTlssc"><div><div class="listkey">TLSSC</div><div class="listdesc">Request traffic-light and stop-sign control during AP.</div></div><span class="chev">›</span></div>
+</section>
 <section class="card">
 <div class="listrow clickable" data-panel="panelNag" id="nagSettingsRow"><div><div class="listkey">Nag Killer</div><div class="listdesc" id="setNagDesc">Reduce steering-wheel reminders during Autopilot.</div></div><span class="chev">›</span></div>
 <div class="listrow" id="isaSuppressionRow"><div><div class="listkey">ISA Suppression</div><div class="listdesc" id="isaSuppressionDesc">Reduce ISA warning chimes during Autopilot.</div><div class="listdesc" id="isaSuppressionSaveState" aria-live="polite"></div></div><label class="toggle"><input id="isaSuppressionToggle" type="checkbox" disabled/><span class="track"></span></label></div>
 <div class="listrow" id="driverMonitoringRow"><div><div class="listkey">Disable Driver Monitoring</div><div class="listdesc" id="driverMonitoringDesc">Request cabin-camera monitoring off during Autopilot.</div><div class="listdesc" id="driverMonitoringSaveState" aria-live="polite"></div></div><label class="toggle"><input id="driverMonitoringToggle" type="checkbox" disabled/><span class="track"></span></label></div>
-<div class="listrow clickable" data-panel="panelVisionControl"><div><div class="listkey">Visual Speed Control</div><div class="listdesc">Request visual speed control off.</div></div><div class="rowRight"><span class="value" id="visionControlRowState">OFF</span><span class="chev">›</span></div></div>
+</section>
+<section class="card">
 <div class="listrow clickable" data-panel="panelBlink" id="blinkSettingsRow"><div><div class="listkey">Auto Blinker</div><div class="listdesc" id="setBlinkDesc">Signal automatically for NOA lane changes.</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" data-panel="panelSummon"><div><div class="listkey">Summon Status</div><div class="listdesc" id="setSumDesc">View the current Summon session and status.</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" id="feifanSettingsRow"><div><div class="listkey">More features</div><div class="listdesc">Stock-frame rewrites only · 7 entries in 3 groups</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" data-panel="panelR79"><div><div class="listkey">R79 Mode</div><div class="listdesc">Choose the R79 override mode and timing.</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" data-panel="panelCountry" id="countryOverrideSettingsRow"><div><div class="listkey">Country / Map</div><div class="listdesc">Change country and map signals.</div></div><div class="rowRight"><span class="value" id="countryOverrideRowState">STOCK / STOCK</span><span class="chev">›</span></div></div>
-<div class="listrow clickable" data-panel="panelTlssc"><div><div class="listkey">TLSSC</div><div class="listdesc">Request traffic-light and stop-sign control during AP.</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" data-panel="panelUlc"><div><div class="listkey">Lane Change</div><div class="listdesc" id="setAlcDesc">Auto Blinker is inactive while Confirm-Free Lane Change is on.</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" data-panel="panelPedalMap" id="pedalMapSettingsRow"><div><div class="listkey">Pedal Response</div><div class="listdesc" id="pedalMapSettingsDesc">Change acceleration response for this drive.</div></div><span class="chev">›</span></div>
+<div class="listrow clickable" data-panel="panelUlc"><div><div class="listkey">Confirm-Free Lane Change</div><div class="listdesc" id="setAlcDesc">Auto Blinker is inactive while Confirm-Free Lane Change is on.</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelContinuousAp" id="continuousApSettingsRow"><div><div class="listkey">Continuous AP</div><div class="listdesc" id="continuousApDesc">Re-engage AP after a signaled lane change.</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelApDriveProfile" id="apDriveProfileSettingsRow"><div><div class="listkey">AP Accel / Regen</div><div class="listdesc" id="apDriveProfileDesc">Use Chill acceleration and chosen regen during AP.</div></div><span class="chev">›</span></div>
-<div class="listrow"><div><div class="listkey">S3XY</div><div class="listdesc" id="s3xyFeatureDesc">Use S3XY buttons for assigned vehicle actions.</div></div><label class="toggle"><input id="s3xyFeatureToggle" type="checkbox"/><span class="track"></span></label></div><div class="listrow"><div><div class="listkey">LAB Menu</div><div class="listdesc" id="labMenuDesc">Show experimental controls and capture tools.</div></div><label class="toggle"><input id="labMenuToggle" type="checkbox"/><span class="track"></span></label></div>
+</section>
+<section class="card">
+<div class="listrow" id="eapNrSettingsRow"><div><div class="listkey">No-Reboot Power-Up</div><div class="listdesc" id="ffEapNrState">Waiting for firmware</div></div><div class="rowRight"><span class="ffTag" id="ffEapNrTag">—</span></div><label class="toggle"><input id="ff_eapNr" data-ff="eapNr" type="checkbox"/><span class="track"></span></label></div>
+<div class="listrow clickable" data-panel="panelSummon"><div><div class="listkey">Unlimited Summon</div><div class="listdesc" id="setSumDesc">Removes the stock ~30 m Summon distance limit.</div></div><span class="chev">›</span></div>
+<div class="listrow clickable" data-panel="panelVisionControl"><div><div class="listkey">Visual Speed Control</div><div class="listdesc">Request visual speed control off.</div></div><div class="rowRight"><span class="value" id="visionControlRowState">OFF</span><span class="chev">›</span></div></div>
+</section>
+<div class="sectionhead"><div class="sectiontitle">Vehicle &amp; accessories</div><div class="sectionnote">Shift &amp; S3XY</div></div>
+<section class="card">
+<div class="listrow clickable" data-panel="panelSmartShift"><div><div class="listkey">SmartShift</div><div class="listdesc">Experimental automatic shift setting.</div></div><span class="chev">›</span></div>
+<div class="listrow"><div><div class="listkey">S3XY</div><div class="listdesc" id="s3xyFeatureDesc">Use S3XY buttons for assigned vehicle actions.</div></div><label class="toggle"><input id="s3xyFeatureToggle" type="checkbox"/><span class="track"></span></label></div>
 </section>
 <div class="sectionhead"><div class="sectiontitle">System</div><div class="sectionnote">P4-CAN</div></div>
 <section class="card">
@@ -1277,11 +1324,10 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 <div class="listrow clickable" data-panel="panelWireless"><div><div class="listkey">Wireless</div><div class="listdesc" id="wirelessDesc">Bluetooth, S3XY reconnect and Wi-Fi</div></div><span class="chev">›</span></div>
 <div class="listrow settingChoiceRow"><div><div class="listkey">Appearance</div><div class="listdesc" id="dashboardThemeDesc">Follows phone setting</div></div><div class="settingChoiceButtons" role="group" aria-label="Dashboard appearance"><button type="button" data-theme-choice="system" aria-pressed="false">FOLLOW PHONE</button><button type="button" data-theme-choice="light" aria-pressed="false">LIGHT</button><button type="button" data-theme-choice="dark" aria-pressed="false">DARK</button></div><select aria-label="Dashboard appearance value" class="settingSourceSelect" id="dashboardThemeMode" tabindex="-1" aria-hidden="true"><option value="system">FOLLOW PHONE</option><option value="light">LIGHT</option><option value="dark">DARK</option></select></div>
 <div class="listrow settingChoiceRow" id="langChoiceRow"><div><div class="listkey">Language</div><div class="listdesc" id="langChoiceDesc">Interface language</div></div><div class="settingChoiceButtons" role="group" aria-label="Interface language" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-lang-choice="zh" aria-pressed="true">中文</button><button type="button" data-lang-choice="en" aria-pressed="false">ENGLISH</button></div></div>
-
 <div class="listrow settingChoiceRow"><div><div class="listkey">Data Refresh Interval</div><div class="listdesc" id="dashboardPollDesc">Home updates · default 0.5 s</div></div><div class="settingChoiceButtons" role="group" aria-label="Dashboard polling rate"><button type="button" data-poll-choice="250" aria-pressed="false">250 ms</button><button type="button" data-poll-choice="500" aria-pressed="false">500 ms</button><button type="button" data-poll-choice="1000" aria-pressed="false">1000 ms</button></div><select aria-label="Dashboard polling rate value" class="settingSourceSelect" id="dashboardPollRate" tabindex="-1" aria-hidden="true"><option value="250">250 ms</option><option value="500">500 ms</option><option value="1000">1000 ms</option></select></div>
-<div class="listrow clickable" data-panel="panelFeifanLamp"><div><div class="listkey">Lighting</div><div class="listdesc">AP high beam, strobe, rear fog and brake light</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" data-panel="panelSmartShift"><div><div class="listkey">SmartShift</div><div class="listdesc">Experimental automatic shift setting.</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" data-panel="panelCanGpio" id="canGpioSettingsRow"><div><div class="listkey">CAN GPIO</div><div class="listdesc">Configure TX / RX pins · reboot to apply</div></div><span class="chev">›</span></div>
+</section>
+<div class="sectionhead"><div class="sectiontitle">Maintenance</div><div class="sectionnote">Update, reset, diagnostics</div></div>
+<section class="card">
 <div class="listrow clickable" data-panel="panelDiag"><div><div class="listkey">Diagnostics / Recovery</div><div class="listdesc">Counters, boot capture and system logs</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelCapture"><div><div class="listkey">Packet Capture</div><div class="listdesc">Record CAN frames and export CSV</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelOta"><div><div class="listkey">Firmware Update</div><div class="listdesc">Install an application .bin file</div></div><span class="chev">›</span></div>
@@ -1289,6 +1335,14 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 <div class="listrow clickable" id="resetSettingsBtn"><div><div class="listkey">Reset Feature Settings</div><div class="listdesc">Reset features · keep vehicle and connections</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" id="resetNvsKeepBleBtn"><div><div class="listkey">Reset Setup · Keep S3XY</div><div class="listdesc">Reset vehicle, Wi-Fi and features · keep S3XY data</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" id="factoryResetBtn"><div><div class="listkey nvsDanger">Factory Reset</div><div class="listdesc">Erase all settings, Wi-Fi and paired buttons</div></div><span class="chev">›</span></div>
+</section>
+<div class="sectionhead"><div class="sectiontitle">Advanced</div><div class="sectionnote">Compatibility &amp; research</div></div>
+<section class="card">
+<div class="listrow clickable" data-panel="panelR79"><div><div class="listkey">R79 Mode</div><div class="listdesc">Choose the R79 override mode and timing.</div></div><span class="chev">›</span></div>
+<div class="listrow clickable" data-panel="panelCountry" id="countryOverrideSettingsRow"><div><div class="listkey">Country / Map</div><div class="listdesc">Change country and map signals.</div></div><div class="rowRight"><span class="value" id="countryOverrideRowState">STOCK / STOCK</span><span class="chev">›</span></div></div>
+<div class="listrow clickable" data-panel="panelCanGpio" id="canGpioSettingsRow"><div><div class="listkey">CAN GPIO</div><div class="listdesc">Configure TX / RX pins · reboot to apply</div></div><span class="chev">›</span></div>
+<div class="listrow clickable" id="feifanSettingsRow"><div><div class="listkey">More features</div><div class="listdesc">Drive assist and body &amp; drivetrain extras</div></div><span class="chev">›</span></div>
+<div class="listrow"><div><div class="listkey">LAB Menu</div><div class="listdesc" id="labMenuDesc">Show experimental controls and capture tools.</div></div><label class="toggle"><input id="labMenuToggle" type="checkbox"/><span class="track"></span></label></div>
 </section>
 <div class="sectionhead dangerZoneHead" id="bannedDangerHead"><div class="sectiontitle">Banned Car <span class="statusTag">DANGER</span></div><div class="sectionnote">Already-banned vehicles only</div></div>
 <section class="card bannedDangerZone" id="bannedDangerZone">
@@ -1319,7 +1373,7 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 <main class="page ffScope" data-page="feifan">
 <div class="pageTitle">More features</div>
 <div class="pageSub">Only what the Settings page does not already have. Every entry here rewrites or answers a real stock frame, and is transmitted over the three CAN buses only while its switch is on.</div>
-<div class="ffSrc">Open source: <a href="https://github.com/baicyber/P4can-No-Reboot" target="_blank" rel="noopener noreferrer">https://github.com/baicyber/P4can-No-Reboot</a></div>
+<div class="ffSrc">Open source: <a href="https://github.com/CARyanChan/P4can-universal-noreboot" target="_blank" rel="noopener noreferrer">https://github.com/CARyanChan/P4can-universal-noreboot</a></div>
 <section class="card">
 <div class="listrow"><div><div class="listkey">Firmware link</div><div class="listdesc" id="ffLinkState">Checking…</div></div><div class="rowRight"><span class="ffTag" id="ffLinkTag">LOCAL</span></div></div>
 <div class="listrow"><div><div class="listkey">CAN buses</div><div class="listdesc" id="ffCanState">Checking…</div></div><div class="rowRight"><span class="ffTag" id="ffCanTag">—</span></div></div>
@@ -1331,14 +1385,6 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 
 <div class="listrow clickable" data-panel="panelFeifanBody"><div><div class="listkey">Body &amp; drivetrain</div><div class="listdesc">Off-road · ESP · Service mode</div></div><div class="rowRight"><span class="value" data-ff-count="body" data-ff-total="3">0/3</span><span class="chev">›</span></div></div>
 
-</section>
-<!-- TLSSC 免重启：只对被封禁车有意义。开关落 NVS，每次上电把缓存的 0x331
-     补丁提前铺上总线，车机启动时读到的就是 SELF_DRIVING，不用再重启车机。
-     真正动手要求「被封车辆」+「TLSSC 恢复」都开着，见 feifan_eap_norestart.h。 -->
-<div class="sectionhead"><div class="sectiontitle">TLSSC</div><div class="sectionnote">1 entry · saved in flash</div></div>
-<section class="card">
-<div class="listrow"><div><div class="listkey">TLSSC anti-restart</div><div class="listdesc">0x331 · keep the patched DAS config on the bus from the first frame after every power-up, so the touchscreen no longer needs a restart. Works only with Banned Car + TLSSC Restore on.</div></div><div class="rowRight"><span class="ffTag lvA">A</span><span class="ffTag ffNative">P4 native</span></div><label class="toggle"><input id="ff_eapNr" data-ff="eapNr" type="checkbox"/><span class="track"></span></label></div>
-<div class="listrow"><div><div class="listkey">Status</div><div class="listdesc" id="ffEapNrState">Waiting for firmware</div></div><div class="rowRight"><span class="ffTag" id="ffEapNrTag">—</span></div></div>
 </section>
 <div class="sectionhead"><div class="sectiontitle">Legend</div></div>
 <section class="card">
@@ -1586,7 +1632,7 @@ body #panelOta #otaUpload.confirm{background:#c0392b!important;color:#fff!import
 </section>
 </div></section>
 <!--P4CAN-FEIFAN-PANELS-END-->
-<nav aria-label="Dashboard" class="bottomnav labHidden devicesHidden" id="bottomNav"><button class="navbtn active" data-page="home">Home</button><button class="navbtn hiddenByProfile" data-page="devices" id="devicesNavBtn">Devices</button><button class="navbtn" data-page="settings">Settings</button><button class="navbtn hiddenByProfile" data-page="lab" id="labNavBtn">LAB</button><button class="navbtn" data-page="feifan" id="feifanNavBtn">More</button></nav>
+<nav aria-label="Dashboard" class="bottomnav labHidden" id="bottomNav"><button class="navbtn active" data-page="home">Home</button><button class="navbtn" data-page="settings">Settings</button><button class="navbtn hiddenByProfile" data-page="lab" id="labNavBtn">LAB</button><button class="navbtn" data-page="feifan" id="feifanNavBtn">More</button></nav>
 <div class="sheetback" id="sheetback"></div>
 <section class="sheet" id="actionSheet"><div class="handle"></div><div class="sheett" id="actionSheetTitle">Choose Action</div><div class="sheets" id="actionSheetSub">Select what this button gesture should do.</div><div class="actionSheetList" id="actionChoices"></div><button class="sheetCancel" id="actionCancel">Cancel</button></section>
 <div class="sheetback selectSheetBack" id="selectSheetBack"></div>
@@ -1807,7 +1853,7 @@ function tuHidePanel(p,dir){if(!p.classList.contains('show'))return;p.classList.
 function tuHideAllPanels(dir){document.querySelectorAll('.panel.show').forEach(p=>tuHidePanel(p,dir))}
 function showPage(name){if(name==='lab'&&!labEnabled)name='settings';if(name==='devices'&&!s3xyEnabled)name='settings';currentPage=name;if(name==='settings')settingsLiteValid=false;tuHideAllPanels('back');window.scrollTo({top:0,left:0,behavior:'auto'});document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.dataset.page===name));document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));window.scrollTo(0,0);setTimeout(()=>{if(typeof forcePoll==='function')forcePoll()},0)}
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-$('homeS3xy').closest('.metric').style.cursor='pointer';$('homeS3xy').closest('.metric').onclick=()=>showPage('devices');
+$('homeS3xy').closest('.metric').style.cursor='pointer';$('homeS3xy').closest('.metric').onclick=()=>openPanel('panelWireless');
 function tuPollAfterMotion(el){let done=false;const finish=()=>{if(done)return;done=true;if(typeof forcePoll==='function')forcePoll()};if(!el){setTimeout(finish,0);return}el.addEventListener('animationend',finish,{once:true});setTimeout(finish,340)}
 function openPanel(id,backTo='',dir='fwd'){if(id.startsWith('panelLab')&&!labEnabled){showPage('settings');return;}if((id.startsWith('panelDevice')||id==='panelPair')&&!s3xyEnabled){showPage('settings');return;}tuHideAllPanels(dir);const p=$(id);if(!p)return;if(backTo)p.dataset.runtimeBack=backTo;else delete p.dataset.runtimeBack;p.classList.remove('closing');p.dataset.nav=dir;p.classList.add('show');p.scrollTop=0;if(id==='panelWireless'&&typeof fetchWifi==='function'){fetchWifi(true);if(typeof fetchUplink==='function')fetchUplink()}if(id==='panelCapture'&&typeof capRefresh==='function'){capPoll();capRefresh()}if(id==='panelFeifanLamp'&&typeof fetchLighting==='function'){fetchLighting().catch(function(){});lightingPoll(true)}tuPollAfterMotion(p)}
 function closePanels(dir='back'){const shown=document.querySelector('.panel.show');tuHideAllPanels(dir);tuPollAfterMotion(shown)}
@@ -2130,7 +2176,7 @@ async function fetchLab(prefetched=null){try{const s=prefetched||await jget('/ap
   if($('labUlcOffTx'))$('labUlcOffTx').textContent=(s.ulcOffHighwayTxOk||0)+' / '+(s.ulcOffHighwayTxFail||0);
   const alcOn=Number(s.alcMode)===2;
   syncChecks(['alcQuickToggle','alcSettingsToggle'],alcOn);
-  $('alcQuickSub').textContent=alcOn?'ON':'OFF · STOCK';
+  if($('alcQuickSub'))$('alcQuickSub').textContent=alcOn?'ON':'OFF · STOCK';
   $('setAlcDesc').textContent="Auto Blinker is inactive while Confirm-Free Lane Change is on.";
   if($('labUlcBlind'))$('labUlcBlind').value=Number(s.ulcBlindMode)===255?'stock':String(s.ulcBlindMode);
   const blindGateText=policyGate?'OPEN · AP':'BLOCKED',blindGateClass=policyGate?'good':'';
@@ -2438,7 +2484,7 @@ async function fetchResearchCapture(prefetched=null){try{const s=prefetched||awa
 }catch(e){}}
 async function fetchSum(prefetched=null){try{const s=lastSum=prefetched||await jget('/api/summon/stats');
   syncChecks(['tlsscToggle','tlsscToggle2'],s.tlssc);syncChecks(['tlsscHighwayToggle'],s.tlsscHighwayGateEnabled);syncChecks(['tlsscNoaBlockToggle'],s.tlsscBlockInNoa);
-  const session=!!s.summon;$('setSumDesc').textContent="View the current Summon session and status.";
+  const session=!!s.summon;$('setSumDesc').textContent="Removes the stock ~30 m Summon distance limit.";
   $('tlsscPanelState').textContent=(s.tlssc?'Enabled':'Disabled')+' · AP active · highway '+(s.tlsscHighwayGateEnabled?'ON':'OFF')+' · NOA block '+(s.tlsscBlockInNoa?'ON':'OFF');
   $('sumSession').textContent=session?'ACTIVE':'IDLE';
   $('sumPriority').textContent=s.priorityStateName||'NORMAL';
@@ -2501,11 +2547,11 @@ function friendlyDeviceState(d,btOn=true){if(!btOn)return['Bluetooth Off','off']
 function s3Sig(devs){return devs.map(d=>`${d.id}:${String(d.address).toLowerCase()}`).join('|')}
 let s3DeviceSig='',selectedDeviceId=null,actionGesture=null,pairStage='intro',pairTargetAddress='',pairStartedAt=0,pairAutoPending=false;
 function currentDevice(){return(lastS3?.devices||[]).find(d=>String(d.id)===String(selectedDeviceId))||null}
-function buildDeviceCards(devs){const list=$('deviceList');list.innerHTML=devs.map(d=>`<section class="device simple" data-id="${d.id}"><div class="devsummary"><div><div class="devname" data-f="name"></div><div class="devmeta" data-f="address"></div></div><div class="devStatusWrap"><div class="status off" data-f="status">OFFLINE</div><div class="devSignal"><span class="rssiBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="devSignalValue" data-f="rssi">—</span></div></div></div><div class="actionSummary"><div class="actionSummaryRow"><span>SINGLE</span><span data-f="single"></span></div><div class="actionSummaryRow"><span>DOUBLE</span><span data-f="double"></span></div><div class="actionSummaryRow"><span>LONG</span><span data-f="long"></span></div></div><div class="devfoot"><span class="devSecure" data-f="secure">Secure · Auto connect</span><span class="devEvents" data-f="events">0 events</span></div></section>`).join('');list.querySelectorAll('.device.simple').forEach(c=>c.onclick=()=>openDevice(c.dataset.id))}
+function buildDeviceCards(devs){const list=$('deviceList');if(!list)return;list.innerHTML=devs.map(d=>`<section class="device simple" data-id="${d.id}"><div class="devsummary"><div><div class="devname" data-f="name"></div><div class="devmeta" data-f="address"></div></div><div class="devStatusWrap"><div class="status off" data-f="status">OFFLINE</div><div class="devSignal"><span class="rssiBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="devSignalValue" data-f="rssi">—</span></div></div></div><div class="actionSummary"><div class="actionSummaryRow"><span>SINGLE</span><span data-f="single"></span></div><div class="actionSummaryRow"><span>DOUBLE</span><span data-f="double"></span></div><div class="actionSummaryRow"><span>LONG</span><span data-f="long"></span></div></div><div class="devfoot"><span class="devSecure" data-f="secure">Secure · Auto connect</span><span class="devEvents" data-f="events">0 events</span></div></section>`).join('');list.querySelectorAll('.device.simple').forEach(c=>c.onclick=()=>openDevice(c.dataset.id))}
 function updateDeviceCard(card,d,btOn){const [label,cls]=friendlyDeviceState(d,btOn),rssi=Number(d.rssi),bars=!d.connected?0:rssi>-55?4:rssi>-65?3:2;card.querySelector('[data-f="name"]').textContent=d.name||`S3XY Button ${d.id}`;card.querySelector('[data-f="address"]').textContent=d.address||'—';const st=card.querySelector('[data-f="status"]');st.textContent=String(d.state||label).toUpperCase();st.className='status '+(cls==='good'?'':cls);card.querySelectorAll('.rssiBars i').forEach((bar,index)=>bar.classList.toggle('lit',index<bars));card.querySelector('[data-f="rssi"]').textContent=d.connected&&Number.isFinite(rssi)?rssi+' dBm':'—';card.querySelector('[data-f="single"]').textContent=actionLabel(d.singleAction);card.querySelector('[data-f="double"]').textContent=actionLabel(d.doubleAction);card.querySelector('[data-f="long"]').textContent=actionLabel(d.longAction);card.querySelector('[data-f="secure"]').textContent=(d.secure?'Secure':'Not secure')+' · '+(d.autoConnect?'Auto connect':'Manual connect');card.querySelector('[data-f="events"]').textContent=(d.notifyCount||0)+' events'}
-function renderDevices(s){const devs=s.devices||[],btOn=!!s.bluetoothEnabled,connected=Number(s.connectedCount)||0,cap=s.maxDevices||3,diagOn=!!s.diagnosticsEnabled;const diagRow=$('deviceDiagnosticsRow'),diagBleLabel=$('diagBleLabel'),diagBleCard=$('diagBleCard'),diagDisplay=diagOn?'':'none';if(diagRow)diagRow.style.display=diagDisplay;if(diagBleLabel)diagBleLabel.style.display=diagDisplay;if(diagBleCard)diagBleCard.style.display=diagDisplay;$('pairedCount').textContent=devs.length;$('registryCap').textContent=devs.length+' / '+cap;$('addDevice').disabled=!btOn||devs.length>=cap;$('homeS3xy').textContent=btOn?(connected+' / '+devs.length):'BT OFF';$('homeS3xy').className='v '+(btOn&&connected===devs.length&&devs.length?'good':(!btOn?'':'warn'));const line=$('deviceOverviewLine');if(!btOn){line.textContent='Bluetooth is off';line.className='overviewLine';$('deviceOverviewHint').textContent='Enable Bluetooth in Settings → Wireless to use S3XY Buttons.'}else if(!devs.length){line.textContent='Ready to add an S3XY Button';line.className='overviewLine';$('deviceOverviewHint').textContent='No buttons are currently paired.'}else if(connected===devs.length){line.textContent='All devices connected';line.className='overviewLine good';$('deviceOverviewHint').textContent=s.autoEnabled?'Automatic reconnection is enabled.':'Global Auto Connect is off.'}else if(connected>0){line.textContent=`${connected} of ${devs.length} connected`;line.className='overviewLine warn';$('deviceOverviewHint').textContent='One or more buttons need attention.'}else{line.textContent='No devices connected';line.className='overviewLine warn';$('deviceOverviewHint').textContent=s.autoEnabled?'P4-CAN will keep trying eligible buttons.':'Global Auto Connect is off.'}
+function renderDevices(s){const devs=s.devices||[],btOn=!!s.bluetoothEnabled,connected=Number(s.connectedCount)||0,cap=s.maxDevices||3,diagOn=!!s.diagnosticsEnabled;const diagRow=$('deviceDiagnosticsRow'),diagBleLabel=$('diagBleLabel'),diagBleCard=$('diagBleCard'),diagDisplay=diagOn?'':'none';if(diagRow)diagRow.style.display=diagDisplay;if(diagBleLabel)diagBleLabel.style.display=diagDisplay;if(diagBleCard)diagBleCard.style.display=diagDisplay;const pc=$('pairedCount'),rc=$('registryCap'),ad=$('addDevice');if(pc)pc.textContent=devs.length;if(rc)rc.textContent=devs.length+' / '+cap;if(ad)ad.disabled=!btOn||devs.length>=cap;$('homeS3xy').textContent=btOn?(connected+' / '+devs.length):'BT OFF';$('homeS3xy').className='v '+(btOn&&connected===devs.length&&devs.length?'good':(!btOn?'':'warn'));const line=$('deviceOverviewLine'),hint=$('deviceOverviewHint');if(line&&hint){if(!btOn){line.textContent='Bluetooth is off';line.className='overviewLine';hint.textContent='Enable Bluetooth in Settings → Wireless to use S3XY Buttons.'}else if(!devs.length){line.textContent='Ready to add an S3XY Button';line.className='overviewLine';hint.textContent='No buttons are currently paired.'}else if(connected===devs.length){line.textContent='All devices connected';line.className='overviewLine good';hint.textContent=s.autoEnabled?'Automatic reconnection is enabled.':'Global Auto Connect is off.'}else if(connected>0){line.textContent=`${connected} of ${devs.length} connected`;line.className='overviewLine warn';hint.textContent='One or more buttons need attention.'}else{line.textContent='No devices connected';line.className='overviewLine warn';hint.textContent=s.autoEnabled?'P4-CAN will keep trying eligible buttons.':'Global Auto Connect is off.'}}
  $('s3MasterToggle').checked=btOn;$('s3MasterState').textContent=btOn?(s.bleInitialized?'ON':'ON · IDLE'):'OFF';$('s3MasterState').className='wirelessStatus '+(btOn?'good':'');$('s3AutoToggle').checked=!!s.autoEnabled;$('s3AutoToggle').disabled=!btOn;$('wirelessDeviceCount').textContent=devs.length+' / '+cap;$('wirelessDesc').textContent=(btOn?'Bluetooth ON':'Bluetooth OFF')+' · Auto Connect '+(s.autoEnabled?'ON':'OFF');if($('s3BtDiag')){$('s3BtDiag').textContent=btOn?'ON':'OFF';$('s3BtDiag').className=btOn?'good':''}if($('s3BtInit')){$('s3BtInit').textContent=s.bleInitialized?'YES':'NO';$('s3BtInit').className=s.bleInitialized?'good':''}if($('s3BtStack'))$('s3BtStack').textContent=s.bleStack||'—';if($('s3ArduinoCore'))$('s3ArduinoCore').textContent=s.arduinoCore||'—';if($('s3BtBonds'))$('s3BtBonds').textContent=(s.bootLocalBondCount??'—')+' / '+(s.localBondCount??0);if($('s3BondRepairArmed')){$('s3BondRepairArmed').textContent=s.bondRepairArmed?'YES':'NO';$('s3BondRepairArmed').className=s.bondRepairArmed?'warn':''}if($('s3BondRepairCounts'))$('s3BondRepairCounts').textContent=(s.bondRepairAttempts??0)+' / '+(s.bondRepairReady??0);if($('s3BondPersistMissing')){$('s3BondPersistMissing').textContent=s.bondPersistStillMissing??0;$('s3BondPersistMissing').className=(s.bondPersistStillMissing??0)>0?'bad':''}if($('s3IdentityProbe'))$('s3IdentityProbe').textContent=(s.identityProbeAttempts??0)+' / '+(s.identityProbeMatches??0);if($('s3IdentityRebind'))$('s3IdentityRebind').textContent=(s.identityRebinds??0)+' / '+(s.identityProbeMismatches??0);if($('s3AutoExact'))$('s3AutoExact').textContent=(s.autoExactHits??0)+' / '+(s.autoExactMisses??0);if($('s3AutoLinkFail'))$('s3AutoLinkFail').textContent=s.autoLinkFailures??0;if($('s3AutoTrace'))$('s3AutoTrace').textContent=s.autoTrace||'—';
- const list=$('deviceList');if(!devs.length){const sig='EMPTY:'+btOn;if(s3DeviceSig!==sig){list.innerHTML='<div class="empty">'+(btOn?'No paired S3XY buttons.<br>Tap + Add Button to get started.':'Bluetooth is off.<br>Saved button settings remain preserved.')+'</div>';s3DeviceSig=sig}return}const sig=s3Sig(devs);if(sig!==s3DeviceSig){buildDeviceCards(devs);s3DeviceSig=sig}devs.forEach(d=>{const card=list.querySelector(`.device[data-id="${d.id}"]`);if(card)updateDeviceCard(card,d,btOn)})}
+ const list=$('deviceList');if(!list)return;if(!devs.length){const sig='EMPTY:'+btOn;if(s3DeviceSig!==sig){list.innerHTML='<div class="empty">'+(btOn?'No paired S3XY buttons.<br>Tap + Add Button to get started.':'Bluetooth is off.<br>Saved button settings remain preserved.')+'</div>';s3DeviceSig=sig}return}const sig=s3Sig(devs);if(sig!==s3DeviceSig){buildDeviceCards(devs);s3DeviceSig=sig}devs.forEach(d=>{const card=list.querySelector(`.device[data-id="${d.id}"]`);if(card)updateDeviceCard(card,d,btOn)})}
 function openDevice(id){selectedDeviceId=String(id);renderSelectedDevice();openPanel('panelDevice')}
 function renderSelectedDevice(){const d=currentDevice();if(!d)return;const btOn=!!lastS3?.bluetoothEnabled,[label,cls]=friendlyDeviceState(d,btOn);$('deviceDetailName').textContent=d.name||`S3XY Button ${d.id}`;$('deviceDetailTitle').textContent=d.name||`S3XY Button ${d.id}`;$('deviceDetailIcon').textContent='B'+d.id;$('deviceDetailAddress').textContent=d.address||'—';const st=$('deviceDetailStatus');st.textContent=label;st.className='statusBig '+(cls==='good'?'good':cls==='wait'?'warn':cls==='bad'?'bad':'');$('deviceDetailSignal').textContent=d.connected?signalLabel(d.rssi):'Not currently connected';$('deviceSingleAction').textContent=actionLabel(d.singleAction);$('deviceDoubleAction').textContent=actionLabel(d.doubleAction);$('deviceLongAction').textContent=actionLabel(d.longAction);$('deviceAutoToggle').checked=!!d.autoConnect;$('deviceAutoToggle').disabled=!btOn;$('deviceConnectionValue').textContent=label;$('deviceConnectionValue').className='detailValue '+(cls==='good'?'good':cls==='wait'?'warn':cls==='bad'?'bad':'');$('deviceConnectionSub').textContent=d.connected?signalLabel(d.rssi):(d.paused?'Disconnected manually':'Current Bluetooth state');$('deviceLinkLabel').textContent=d.connected?'Disconnect':'Connect';$('deviceLinkSub').textContent=d.connected?'Disconnect this button until manually reconnected.':'Connect manually now.';$('deviceLinkControl').classList.toggle('disabled',!btOn);$('deviceAutoNote').textContent=lastS3?.autoEnabled?'Global Auto Connect is ON. This device setting controls whether this button participates.':'Global Auto Connect is OFF in Settings → Wireless.'}
 function renderDeviceDiag(){const d=currentDevice();if(!d)return;$('diagDeviceName').textContent=(d.name||`S3XY Button ${d.id}`)+' Diagnostics';$('diagState').textContent=d.state||'—';$('diagRssi').textContent=d.rssi>-120?d.rssi+' dBm':'—';$('diagSecure').textContent=d.secure?'YES':'NO';$('diagNotifyReady').textContent=d.subscribed?'YES':'NO';$('diagSingle').textContent=d.singleCount||0;$('diagDouble').textContent=d.doubleCount||0;$('diagLong').textContent=d.longCount||0;$('diagNotifyCounts').textContent=(d.notifyCount||0)+' / '+(d.unparsedCount||0);$('diagAddrType').textContent=d.addressTypeKnown?String(d.addressType):'—';$('diagPeerId').textContent=d.idHex||'—';$('diagPeerIdNvs').textContent=d.peerIdLen?(d.identityPersistVerified?'YES':'NO'):'NO ID';$('diagPeerIdNvs').className=d.peerIdLen&&d.identityPersistVerified?'good':(d.peerIdLen?'bad':'');$('diagAck').textContent=d.handshakeAckCount||0;$('diagLastNotify').textContent=d.lastNotify||'—';$('diagError').textContent=d.error||'—';$('diagReconnects').textContent=d.autoReconnects||0;$('diagAttempts').textContent=d.autoAttempts||0;$('diagFailures').textContent=d.autoFailures||0;$('diagAutoPath').textContent=d.lastAutoPath||'—';$('diagDiscoverMs').textContent=d.lastDiscoverMs?fmtMs(d.lastDiscoverMs):'—';$('diagConnectMs').textContent=d.lastConnectMs?fmtMs(d.lastConnectMs):'—';$('diagReadyMs').textContent=d.lastReadyMs?fmtMs(d.lastReadyMs):'—';$('diagIdentityRecovery').textContent=d.peerIdLen?(d.identityPersistVerified?'READY · NVS VERIFIED':'ID PRESENT · NVS VERIFY FAILED'):'NEEDS ONE READY CONNECTION';$('diagRetry').textContent=d.retryInMs?((Number(d.retryInMs)/1000).toFixed(1)+' s'):'—';$('diagHandshake').disabled=!(lastS3?.bluetoothEnabled&&d.connected)}
@@ -2518,7 +2564,7 @@ let __pairWizardHtml='';
 function setPairWizardHtml(html){const el=$('pairWizardBody');if(!el)return;if(html===__pairWizardHtml)return;__pairWizardHtml=html;el.innerHTML=html}
 function renderPairWizard(s){if(!$('panelPair').classList.contains('show'))return;if(pairStage==='searching'){const candidates=(s?.scanResults||[]).filter(d=>!(d.registered||(s?.devices||[]).some(x=>String(x.address).toLowerCase()===String(d.address).toLowerCase())));if(candidates.length===1&&!pairAutoPending){pairAutoPending=true;pairTargetAddress=candidates[0].address;pairStartedAt=Date.now();setPairWizardHtml(wizardHtml('searching',s));setTimeout(async()=>{pairStage='connecting';renderPairWizard(lastS3);try{await post('/api/s3xy/pair?address='+encodeURIComponent(pairTargetAddress));setTimeout(fetchS3,120)}catch(e){pairStage='error';pairAutoPending=false;renderPairWizard({...lastS3,scanError:'Pair request could not be started.'})}},450);return}}if(pairStage==='connecting'){const d=(s?.devices||[]).find(x=>String(x.address).toLowerCase()===String(pairTargetAddress).toLowerCase());if(d?.state==='READY')pairStage='success';else if(!d&&pairStartedAt&&Date.now()-pairStartedAt>2500&&s?.scanError)pairStage='error'}setPairWizardHtml(wizardHtml(pairStage,s));const c=$('pairContinue');if(c)c.onclick=async()=>{pairStage='searching';renderPairWizard(lastS3);try{await post('/api/s3xy/scan');setTimeout(fetchS3,150)}catch(e){pairStage='error';renderPairWizard({...lastS3,scanError:'Bluetooth is busy. Please try again.'})}};const r=$('pairRescan');if(r)r.onclick=async()=>{if(!(s?.scanResults||[]).length){closePanels();return}pairStage='searching';try{await post('/api/s3xy/scan');renderPairWizard({...lastS3,scanResults:[]});setTimeout(fetchS3,150)}catch(e){}};document.querySelectorAll('[data-pair-address]').forEach(b=>b.onclick=async()=>{pairTargetAddress=b.dataset.pairAddress;pairStage='connecting';pairStartedAt=Date.now();renderPairWizard(lastS3);try{await post('/api/s3xy/pair?address='+encodeURIComponent(pairTargetAddress));setTimeout(fetchS3,200)}catch(e){pairStage='error';renderPairWizard({...lastS3,scanError:'Pair request could not be started.'})}});const done=$('pairDone');if(done)done.onclick=()=>closePanels();const cfg=$('pairConfigure');if(cfg)cfg.onclick=()=>{const d=(lastS3?.devices||[]).find(x=>String(x.address).toLowerCase()===String(pairTargetAddress).toLowerCase());if(d){selectedDeviceId=String(d.id);openPanel('panelDevice');renderSelectedDevice()}else closePanels()};const cancel=$('pairCancel');if(cancel)cancel.onclick=()=>closePanels();const retry=$('pairRetry');if(retry)retry.onclick=()=>{pairStage='searching';pairTargetAddress='';pairStartedAt=0;pairAutoPending=false;renderPairWizard({...lastS3,scanResults:[]});post('/api/s3xy/scan').then(()=>setTimeout(fetchS3,150)).catch(()=>{pairStage='error';renderPairWizard({...lastS3,scanError:'Bluetooth is busy. Please try again.'})})}}
 let s3FetchBusy=false;async function fetchS3(prefetched=null){if(s3FetchBusy)return;s3FetchBusy=true;try{const s=lastS3=prefetched||await jget('/api/s3xy/stats');renderDevices(s);renderSelectedDevice();if(s.diagnosticsEnabled)renderDeviceDiag();renderPairWizard(s);$('s3CancelCounts').textContent=s.ulcAccepted+' / '+s.ulcBlocked;$('s3CancelTx').textContent=s.ulcTxOk+' / '+s.ulcTxFail;const d=s.ulcLastDir===1?'LEFT':s.ulcLastDir===2?'RIGHT':'—';$('s3CancelResult').textContent=(s.ulcResult||'—')+(s.ulcLastDir?' · '+d:'')}catch(e){}finally{s3FetchBusy=false}}
-$('addDevice').onclick=startPairWizard;$('wirelessShortcut').onclick=()=>openPanel('panelWireless');
+if($('addDevice'))$('addDevice').onclick=startPairWizard;if($('wirelessShortcut'))$('wirelessShortcut').onclick=()=>openPanel('panelWireless');
 $('deviceDiagnosticsRow').onclick=()=>{if(!lastS3?.diagnosticsEnabled)return;renderDeviceDiag();openPanel('panelDeviceDiag','panelDevice')};document.querySelectorAll('.gestureRow').forEach(r=>r.onclick=()=>openActionSheet(r.dataset.gesture));$('actionCancel').onclick=closeActionSheet;$('sheetback').onclick=closeActionSheet;
 $('deviceAutoToggle').onchange=async e=>{const d=currentDevice();if(!d)return;const val=e.target.checked;try{await post(`/api/s3xy/device/auto?id=${d.id}&enabled=${val?'1':'0'}`);d.autoConnect=val;;fetchS3()}catch(x){e.target.checked=!val;}};
 $('deviceRename').onclick=async()=>{const d=currentDevice();if(!d)return;const name=prompt('Device name',d.name||'S3XY Button');if(!name||!name.trim())return;try{await post(`/api/s3xy/device/rename?id=${d.id}&name=${encodeURIComponent(name.trim())}`);d.name=name.trim();;fetchS3()}catch(e){}};
@@ -2547,7 +2593,7 @@ $('blinkDelay').oninput=()=>{blinkDelayEdit.dirty=true;blinkDelayEdit.epoch++;re
 $('blinkApply').onclick=async()=>{if(blinkDelayEdit.saving)return;const raw=$('blinkDelay').value.trim(),sec=Number(raw);if(raw===''||!Number.isFinite(sec)||sec<0||sec>30){;return;}const v=Math.round(sec*1000);blinkDelayEdit.dirty=true;blinkDelayEdit.saving=true;blinkDelayEdit.epoch++;renderBlinkDelayEdit();try{const response=await post('/api/blinkA/delay?ms='+v),s=await response.json();if(typeof s?.delayMs!=='number'||!Number.isFinite(s.delayMs)||s.delayMs<0||s.delayMs>30000)throw Error('Invalid delay response');blinkDelayEdit.dirty=false;blinkDelayEdit.saving=false;blinkDelayEdit.epoch++;await fetchBlink(s,blinkDelayEdit.epoch);;}catch(e){;}finally{blinkDelayEdit.epoch++;blinkDelayEdit.saving=false;renderBlinkDelayEdit();}};
 for(const id of ['blinkNoaStabilization','blinkCancelPause'])if($(id))$(id).oninput=()=>{blinkTimingDirty=true;renderBlinkTimingEdit()};
 if($('blinkTimingApply'))$('blinkTimingApply').onclick=async()=>{if(blinkTimingSaving)return;const noa=Number($('blinkNoaStabilization')?.value),pause=Number($('blinkCancelPause')?.value);if(!Number.isInteger(noa)||noa<1||noa>20){;return}if(!Number.isInteger(pause)||pause<10||pause>100){;return}blinkTimingSaving=true;renderBlinkTimingEdit();try{const response=await post('/api/blinkA/timing?noaStabilizationSeconds='+noa+'&cancelPauseSeconds='+pause),s=await response.json();if(!response.ok)throw new Error(s?.error||'update blocked');blinkTimingDirty=false;blinkTimingSaving=false;await fetchBlink(s,blinkDelayEdit.epoch);}catch(e){}finally{blinkTimingSaving=false;renderBlinkTimingEdit()}};
-$('alcQuickToggle').onchange=e=>toggleOffHighwayAlc(e.target.checked);$('alcSettingsToggle').onchange=e=>toggleOffHighwayAlc(e.target.checked);if($('labUlcNoConfirmToggle'))$('labUlcNoConfirmToggle').onchange=e=>toggleUlcNoConfirm(e.target.checked);if($('labUlcNoConfirmPreApToggle'))$('labUlcNoConfirmPreApToggle').onchange=e=>updateUlcNoConfirmTiming(e.target.checked);if($('labAutoLaneChangeToggle'))$('labAutoLaneChangeToggle').onchange=e=>toggleAutoLaneChange293(e.target.checked);if($('labAutoLaneChangeBus'))$('labAutoLaneChangeBus').onchange=updateAutoLaneChange293Bus;if($('labUlcOffHighway'))$('labUlcOffHighway').onchange=updateUlcOffHighway;$('labUlcBlind').onchange=updateUlcBlind;for(const id of ['humanV1PeakMinNm','humanV1PeakMaxNm','humanV1WaitMin','humanV1WaitMax','humanV1RefMin','humanV1RefMax','humanV4CarrierMinNm','humanV4CarrierMaxNm','humanV4RescueDelay'])if($(id))$(id).oninput=markHumanPeakDirty;if($('humanV4VisualRescue'))$('humanV4VisualRescue').onchange=()=>{markHumanPeakDirty();renderHumanPeakEdit()};if($('humanStopBehavior'))$('humanStopBehavior').onchange=updateModeHStopBehavior;$('humanPeakApply').onclick=applyNagHumanPeak;$('humanPeakReset').onclick=resetNagHumanPeak;
+if($('alcQuickToggle'))$('alcQuickToggle').onchange=e=>toggleOffHighwayAlc(e.target.checked);$('alcSettingsToggle').onchange=e=>toggleOffHighwayAlc(e.target.checked);if($('labUlcNoConfirmToggle'))$('labUlcNoConfirmToggle').onchange=e=>toggleUlcNoConfirm(e.target.checked);if($('labUlcNoConfirmPreApToggle'))$('labUlcNoConfirmPreApToggle').onchange=e=>updateUlcNoConfirmTiming(e.target.checked);if($('labAutoLaneChangeToggle'))$('labAutoLaneChangeToggle').onchange=e=>toggleAutoLaneChange293(e.target.checked);if($('labAutoLaneChangeBus'))$('labAutoLaneChangeBus').onchange=updateAutoLaneChange293Bus;if($('labUlcOffHighway'))$('labUlcOffHighway').onchange=updateUlcOffHighway;$('labUlcBlind').onchange=updateUlcBlind;for(const id of ['humanV1PeakMinNm','humanV1PeakMaxNm','humanV1WaitMin','humanV1WaitMax','humanV1RefMin','humanV1RefMax','humanV4CarrierMinNm','humanV4CarrierMaxNm','humanV4RescueDelay'])if($(id))$(id).oninput=markHumanPeakDirty;if($('humanV4VisualRescue'))$('humanV4VisualRescue').onchange=()=>{markHumanPeakDirty();renderHumanPeakEdit()};if($('humanStopBehavior'))$('humanStopBehavior').onchange=updateModeHStopBehavior;$('humanPeakApply').onclick=applyNagHumanPeak;$('humanPeakReset').onclick=resetNagHumanPeak;
 if($('blinkTxMode'))$('blinkTxMode').onchange=updateBlinkerTx;
 for(const id of ['humanV4Ho1Nm','humanV4Ho2Nm'])if($(id))$(id).oninput=markHumanPeakDirty;
 if($('humanV4HoPolicy'))$('humanV4HoPolicy').onchange=markHumanPeakDirty;
@@ -2646,7 +2692,7 @@ function renderHomeSlow(s){
   syncChecks(['blinkToggle'],b.enabled);$('blinkSub').textContent=document.body.dataset.ap==='AUTOSTEER'?'Waiting for NOA':'NOA only';
   syncChecks(['tlsscToggle'],sum.tlssc);
   const btOn=!!sx.bluetoothEnabled,paired=Number(sx.pairedCount)||0,connected=Number(sx.connectedCount)||0;$('homeS3xy').textContent=btOn?(connected+' / '+paired):'BT OFF';$('homeS3xy').className='v '+(btOn&&connected===paired&&paired?'good':(!btOn?'':'warn'));
-  const alcOn=Number(lab.alcMode)===2;syncChecks(['alcQuickToggle'],alcOn);$('alcQuickSub').textContent=alcOn?'ON':'OFF · STOCK';
+  const alcOn=Number(lab.alcMode)===2;syncChecks(['alcQuickToggle'],alcOn);if($('alcQuickSub'))$('alcQuickSub').textContent=alcOn?'ON':'OFF · STOCK';
 }
 function renderLabLite(s){
   const r=s?.r79||{},a=s?.alc||{};
@@ -2658,7 +2704,7 @@ function renderSettingsLite(s){
   const sys=s?.system||{},b=s?.blink||{},sum=s?.summon||{},sx=s?.s3xy||{},lab=s?.lab3f8||{};
   $('sysFw').textContent='P4-CAN Universal '+(sys.fwVersion||'—');$('profileVersion').textContent='P4-CAN · '+(sys.fwVersion||'—');
   $('setBlinkDesc').textContent="Signal automatically for NOA lane changes.";
-  $('setSumDesc').textContent="View the current Summon session and status.";
+  $('setSumDesc').textContent="Removes the stock ~30 m Summon distance limit.";
   const alcOn=Number(lab.alcMode)===2;syncChecks(['alcSettingsToggle'],alcOn);$('setAlcDesc').textContent="Auto Blinker is inactive while Confirm-Free Lane Change is on.";
   const btOn=!!sx.bluetoothEnabled;$('wirelessDesc').textContent=(btOn?'Bluetooth ON':'Bluetooth OFF')+' · Auto Connect '+(sx.autoEnabled?'ON':'OFF');
 }
@@ -2751,6 +2797,7 @@ window.addEventListener('blur',rememberViewportScroll);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberViewportScroll();else{setTimeout(restoreViewportScroll,80);forcePoll()}});
 function renderHeartbeatSnapshot(){const s=lastSys;if(!s)return;if(!$('sysHeartbeatCause'))return;$('sysHeartbeatCause').textContent=s.canTaskHeartbeatLastCauseName||'NONE';$('sysHeartbeatAge').textContent=Number(s.canTaskHeartbeatLastCause)>0?(fmtMs(s.canTaskHeartbeatLastAgeAms)+' / '+fmtMs(s.canTaskHeartbeatLastAgeBms)):'—';$('sysHeartbeatCounts').textContent=(s.canTaskHeartbeatTimeoutCountA||0)+' / '+(s.canTaskHeartbeatTimeoutCountB||0)+' / '+(s.canTaskHeartbeatTimeoutCountBoth||0)}
 setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot()}},250);
+setTimeout(()=>{try{window.ffProbe&&window.ffProbe()}catch(e){}},1500);
 </script>
 
 <script>(() => {
@@ -2860,8 +2907,8 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
   function applyFeatures(f){
     featureStatus=f;labEnabled=!!f.lab;s3xyEnabled=!!f.s3xy;if(r79ApSaved)renderR79ApControl(r79ApSaved);if(visionControlSaved)renderVisionControlLab(visionControlSaved);
     q('labMenuToggle').checked=labEnabled;q('labMenuDesc').textContent="Show experimental controls and capture tools.";q('labNavBtn')?.classList.toggle('hiddenByProfile',!labEnabled);q('bottomNav')?.classList.toggle('labHidden',!labEnabled);
-    q('s3xyFeatureToggle').checked=s3xyEnabled;q('s3xyFeatureDesc').textContent="Use S3XY buttons for assigned vehicle actions.";q('devicesNavBtn')?.classList.toggle('hiddenByProfile',!s3xyEnabled);q('bottomNav')?.classList.toggle('devicesHidden',!s3xyEnabled);
-    if(!labEnabled&&currentPage==='lab')showPage('settings');if(!s3xyEnabled&&currentPage==='devices')showPage('settings');
+    q('s3xyFeatureToggle').checked=s3xyEnabled;q('s3xyFeatureDesc').textContent="Use S3XY buttons for assigned vehicle actions.";
+    if(!labEnabled&&currentPage==='lab')showPage('settings');
     q('doorCancelToggle').checked=!!f.doorCancel;q('doorCancelDesc').textContent="Cancel a lane change with the front door-open button.";
     const bannedSupported=!!f.bannedSupported;q('bannedDangerHead')?.classList.toggle('hiddenByProfile',!bannedSupported);q('bannedDangerZone')?.classList.toggle('hiddenByProfile',!bannedSupported);q('bannedCarToggle').checked=bannedSupported&&!!f.banned;q('bannedCarToggle').disabled=!bannedSupported;q('bannedCarDesc').textContent="Show restore controls for already-banned vehicles.";q('tlsscRestoreRow').classList.toggle('show',bannedSupported&&!!f.banned&&!!f.tlsscRestoreSupported);q('tlsscRestoreToggle').checked=bannedSupported&&!!f.tlsscRestore;q('tlsscRestoreToggle').disabled=!bannedSupported;q('tlsscRestoreDesc').textContent="Try the TLSSC restore override on a banned vehicle.";
     const pedalSupported=!!f.pedalMapSupported;q('pedalMapSettingsRow')?.classList.toggle('hiddenByProfile',!pedalSupported);if(q('pedalMapSelect'))q('pedalMapSelect').disabled=!pedalSupported;if(q('pedalMapPerformance'))q('pedalMapPerformance').disabled=!pedalSupported;const apDriveSupported=!!f.apDriveProfileSupported,apRegen=Number(f.apDriveProfileRegenRaw??10),apRegenLabel=apDriveRegenName(apRegen);const apDriveRow=q('apDriveProfileSettingsRow');if(apDriveRow)apDriveRow.classList.toggle('hiddenByProfile',!apDriveSupported);if(q('apDriveProfileToggle')){q('apDriveProfileToggle').checked=apDriveSupported&&!!f.apDriveProfile;q('apDriveProfileToggle').disabled=!apDriveSupported}if(q('apDriveRegenSelect')){q('apDriveRegenSelect').value=String(apRegen);q('apDriveRegenSelect').disabled=!apDriveSupported}if(q('apDriveProfileDesc'))q('apDriveProfileDesc').textContent="Use Chill acceleration and chosen regen during AP.";if(q('apDriveProfileOwnership'))q('apDriveProfileOwnership').textContent=f.apDriveProfile?'ON · AP only':'OFF';if(q('apDriveProfileRegenStatus'))q('apDriveProfileRegenStatus').textContent=apRegenLabel+' · raw '+apRegen;
@@ -3038,6 +3085,7 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
      不在表里的项只做了持久化，界面上必须标出来，不能装作生效。 */
   var effects={}, noteTimer=null;
   try{state=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){state={};}
+  if(state.eapNr===undefined)state.eapNr=1; /* 断电免重启：与固件 NVS 默认一致，默认开启 */
   function q(id){return document.getElementById(id);}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
   function val(id){return Object.prototype.hasOwnProperty.call(state,id)?String(state[id]):null;}
@@ -3268,47 +3316,64 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
      0x331 补丁在每次上电后提前铺上总线。 */
   var eapTimer=null;
   function eapNrRender(o){
-    var e=q('ffEapNrState'), tg=q('ffEapNrTag'); if(!e)return;
-    var zh=isZh();
+    var e=q('ffEapNrState'), tg=q('ffEapNrTag'), hs=q('homeEapNrSub'); if(!e)return;
+    var zh=isZh(), hd=q('headerEapNr'), ht=q('headerEapNrText');
+    function head(t,c){if(ht)ht.textContent=t;if(hd)hd.className='nrStat'+(c?' '+c:'');}
     if(!o){
       e.textContent=zh?'等待固件上报':'Waiting for firmware';
+      if(hs)hs.textContent=zh?'等待固件上报':'Waiting for firmware';
       if(tg){tg.className='ffTag';tg.textContent='—';}
+      head(zh?'断电免重启 · 等待':'No-reboot · waiting','');
       return;
     }
     /* 没连上固件时不要断言「关闭」：本地缓存里的开/关并不代表车上状态 */
     if(link!=='online'){
       e.textContent=zh?'未连接固件 · 状态未知':'Firmware not reachable · state unknown';
+      if(hs)hs.textContent=zh?'未连接固件':'Firmware offline';
       if(tg){tg.className='ffTag';tg.textContent='—';}
+      head(zh?'免重启 · 未连接':'No-reboot · offline','warn');
       return;
     }
-    var txt, tagTxt, tagCls;
+    var txt, tagTxt, tagCls, short;
     if(!o.enabled){
       txt=zh?'关闭 · 上电后仍需手动重启一次车机':'Off · one touchscreen restart is still needed after each power-up';
+      short=zh?'已关闭 · 车机可能重启一次':'Off · screen may restart once';
       tagTxt=zh?'关闭':'OFF'; tagCls='ffTag';
+      head(zh?'免重启 · 已关闭':'No-reboot · off','');
     }else if(!o.prereq){
       txt=zh?'已开启 · 需同时打开「被封车辆」与「TLSSC 恢复」才会补发':'On · needs Banned Car + TLSSC Restore before it replays';
+      short=zh?'缺前提 · 需开启被封车辆恢复':'Needs Banned Car + TLSSC Restore';
       tagTxt=zh?'缺前提':'NEEDS SETUP'; tagCls='ffTag p4no';
+      head(zh?'免重启 · 缺前提':'No-reboot · setup needed','warn');
     }else if(!o.cacheValid){
       txt=zh?'已开启 · 尚无缓存帧，等车自己发出第一条 0x331':'On · no cached 0x331 yet, waiting for the first stock frame';
+      short=zh?'已开启 · 等待首帧':'On · waiting for first frame';
       tagTxt=zh?'待首帧':'WAIT FRAME'; tagCls='ffTag lvB';
+      head(zh?'免重启 · 待首帧':'No-reboot · waiting','warn');
     }else if(o.stockRx>0&&o.replayOk===0){
       txt=(zh?'车在自己发 0x331，走跟随原厂':'Vehicle sends 0x331 itself · stock follow')+(o.cacheHex?' · '+o.cacheHex:'');
+      short=zh?'工作中 · 跟随原厂':'On · stock follow';
       tagTxt=zh?'工作中':'ARMED'; tagCls='ffTag p4have';
+      head(zh?'免重启 · 工作中':'No-reboot · active','good');
     }else{
       txt=(zh?'补发 ':'replay ')+o.replayOk+(zh?' 帧 · 失败 ':' ok · fail ')+o.replayFail;
       if(o.replayBusy)txt+=(zh?' · 让位 ':' · yield ')+o.replayBusy;
       if(o.lastErrName&&o.lastErrName!=='OK')txt+=' · '+(o.lastErrName==='TX-busy'?(zh?'TX 锁忙':'TX busy'):o.lastErrName);
       if(o.cacheHex)txt+=' · '+o.cacheHex;
+      short=zh?'工作中 · 已铺补丁':'On · patch on the bus';
       tagTxt=zh?'工作中':'ARMED'; tagCls='ffTag p4have';
+      head(zh?'免重启 · 工作中':'No-reboot · active','good');
     }
     e.textContent=txt;
+    if(hs)hs.textContent=short;
     if(tg){tg.className=tagCls;tg.textContent=tagTxt;}
   }
-  /* 只在「更多功能」页可见时轻量轮询，别在后台白耗请求 */
+  /* 首页和设置页都可能显示这一项：只要状态行可见就轻量轮询。 */
   function eapNrPoll(on){
     if(!on||eapTimer)return;
     eapTimer=setInterval(function(){
-      if(!document.querySelector('.page.ffScope.active'))return;
+      var vis=q('ffEapNrState')||q('homeEapNrSub');
+      if(!vis||!vis.offsetParent)return;
       fetch('/api/feifan/status',{cache:'no-store'}).then(function(r){return r.json();})
         .then(function(d){if(d&&d.eapNr)eapNrRender(d.eapNr);}).catch(function(){});
     },2000);
@@ -3710,6 +3775,45 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
   /*P4CAN-OTA-DICT-START*/
   Object.assign(DICT,{"Current firmware":"\u5f53\u524d\u56fa\u4ef6","Application partition":"\u5e94\u7528\u5206\u533a","Upload endpoint":"\u4e0a\u4f20\u7aef\u70b9","No update attempt recorded in this session.":"\u672c\u6b21\u4f1a\u8bdd\u8fd8\u6ca1\u6709\u5237\u5199\u8bb0\u5f55\u3002","A flash is in progress \xb7 {v} received.":"\u6b63\u5728\u5237\u5199 \xb7 \u5df2\u63a5\u6536 {v}\u3002","Last attempt #{n} succeeded \xb7 {v} written.":"\u4e0a\u6b21\uff08\u7b2c {n} \u6b21\uff09\u6210\u529f \xb7 \u5df2\u5199\u5165 {v}\u3002","Last attempt #{n} failed":"\u4e0a\u6b21\uff08\u7b2c {n} \u6b21\uff09\u5931\u8d25","Name does not end in .bin \u2014 confirm this is the Arduino application binary, not a merged flash image.":"\u6587\u4ef6\u540d\u4e0d\u4ee5 .bin \u7ed3\u5c3e \u2014 \u8bf7\u786e\u8ba4\u8fd9\u662f\u5e94\u7528\u56fa\u4ef6\uff0c\u4e0d\u662f\u6574\u7247 flash \u955c\u50cf\u3002","Not an application image: first byte is 0x{b}, expected 0xE9. This looks like a bootloader, partition table or merged flash image \u2014 P4-CAN would reject it. Pick the .ino.bin.":"\u4e0d\u662f\u5e94\u7528\u56fa\u4ef6\uff1a\u9996\u5b57\u8282\u662f 0x{b}\uff0c\u5e94\u4e3a 0xE9\u3002\u8fd9\u770b\u8d77\u6765\u662f\u5f15\u5bfc\u7a0b\u5e8f\u3001\u5206\u533a\u8868\u6216\u6574\u7247\u955c\u50cf \u2014 \u8bbe\u5907\u4f1a\u62d2\u6536\u3002\u8bf7\u9009 .ino.bin\u3002","Refused: this file is not an ESP32 application image. Upload the .ino.bin produced by the build.":"\u5df2\u62d2\u7edd\uff1a\u8be5\u6587\u4ef6\u4e0d\u662f ESP32 \u5e94\u7528\u955c\u50cf\uff0c\u8bf7\u4e0a\u4f20\u7f16\u8bd1\u4ea7\u7269\u91cc\u7684 .ino.bin\u3002","Too large: {v} exceeds the {m} application partition. This image cannot be installed over the air.":"\u6587\u4ef6\u8fc7\u5927\uff1a{v} \u8d85\u8fc7 {m} \u7684\u5e94\u7528\u5206\u533a\uff0c\u65e0\u6cd5\u5728\u7ebf\u5237\u5165\u3002","Only {v} \u2014 unusually small for an application image. Double-check the file.":"\u4ec5 {v} \u2014 \u4f5c\u4e3a\u5e94\u7528\u56fa\u4ef6\u504f\u5c0f\uff0c\u8bf7\u518d\u786e\u8ba4\u6587\u4ef6\u3002","Ready \xb7 {v} will be written to the spare OTA slot.":"\u5c31\u7eea \xb7 \u5c06\u628a {v} \u5199\u5165\u5907\u7528 OTA \u5206\u533a\u3002","Confirm flash":"\u786e\u8ba4\u5237\u5165","Tap again to write {n} to the spare slot. P4-CAN restarts when the write completes.":"\u518d\u70b9\u4e00\u6b21\uff0c\u628a {n} \u5199\u5165\u5907\u7528\u5206\u533a\u3002\u5199\u5165\u5b8c\u6210\u540e P4-CAN \u4f1a\u91cd\u542f\u3002","This browser blocks programmatic file assignment \u2014 use the Choose button instead.":"\u5f53\u524d\u6d4f\u89c8\u5668\u4e0d\u5141\u8bb8\u7a0b\u5e8f\u5199\u5165 file \u63a7\u4ef6\uff0c\u8bf7\u6539\u7528\u201c\u9009\u62e9\u6587\u4ef6\u201d\u6309\u94ae\u3002"});
   /*P4CAN-OTA-DICT-END*/
+  /*P4CAN-SIMPLE-LAYOUT-DICT-START*/
+  Object.assign(DICT,{
+    "Everyday features first, advanced tools last.":"常用功能在前，高级工具在后。",
+    "Quick controls":"常用功能",
+    "Everyday driving":"日常驾驶",
+    "Unlimited Summon":"无限距离召唤",
+    "Removes the stock ~30 m Summon distance limit.":"解除原厂约 30 米的召唤距离限制。",
+    "No-Reboot Power-Up":"断电免重启",
+    "Live vehicle data":"实时车辆数据",
+    "Vehicle & accessories":"车辆与配件",
+    "Shift & S3XY":"换挡与 S3XY",
+    "Maintenance":"维护与更新",
+    "Update, reset, diagnostics":"更新、重置、诊断",
+    "Compatibility & research":"兼容性与研究工具",
+    "AP high beam, strobe, rear fog and brake light":"AP 远光、爆闪、后雾灯、刹车灯",
+    "Steering":"转向辅助",
+    "Autopilot · Autosteer":"自动辅助驾驶 · 自动转向",
+    "Autopilot · Autosteer (restricted)":"自动辅助驾驶 · 自动转向（受限）",
+    "Auto Blinker waits for NOA.":"自动转向灯需 NOA 才生效。",
+    "Navigating":"导航辅助中",
+    "Autopilot · Navigate on Autopilot":"自动辅助驾驶 · 导航辅助驾驶",
+    "Navigate on Autopilot is active.":"导航辅助驾驶已激活。",
+    "Autopilot · FSD":"自动辅助驾驶 · FSD",
+    "Standby":"待命",
+    "Autopilot off":"自动辅助驾驶未开启",
+    "Waiting for Autopilot to engage.":"等待自动辅助驾驶启动。",
+    "AP Unknown":"AP 状态未知",
+    "Autopilot · state unknown":"自动辅助驾驶 · 状态未知",
+    "Idle":"空闲",
+    "Paused":"已暂停",
+    "Ready":"就绪",
+    "Exit wait":"等待驶出",
+    "Mode H":"模式 H",
+    "Mode A":"模式 A",
+    "Mode B":"模式 B",
+    "Mode C":"模式 C",
+    "Drive assist and body & drivetrain extras":"驾驶辅助与车身/传动附加功能"
+  });
+  /*P4CAN-SIMPLE-LAYOUT-DICT-END*/
   var cur='zh';
   try{var s=localStorage.getItem(KEY); if(s==='en'||s==='zh')cur=s;}catch(e){}
   var txtMem=new WeakMap(), attrMem=new WeakMap(), applying=false, raf=0;
@@ -4098,7 +4202,7 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
     autoShift_parkSteeringFallback:["While holding the brake in Park, steering direction selects D or R.","Steering does not select gears in Park.","To reverse from a stop, hold the brake and steer left to select R."],
     autoShift_requireSteering:["Still requires steering movement before shifting when a radar candidate exists, reducing false shifts.","A radar candidate is enough to shift.","Enable it when cars pass nearby to avoid an accidental gear change."]
   };
-  var ALIAS={nagToggle2:"nagToggle",blinkToggle2:"blinkToggle",tlsscToggle2:"tlsscToggle"};
+  var ALIAS={nagToggle2:"nagToggle",blinkToggle2:"blinkToggle",tlsscToggle2:"tlsscToggle",homeEapNrToggle:"ff_eapNr"};
   var TXT={
     zh:{on:"打开后",off:"关闭后",eg:"举个例子",now:"当前状态",onS:"已开启",offS:"已关闭",done:"知道了",close:"关闭",help:"使用说明"},
     en:{on:"When ON",off:"When OFF",eg:"Example",now:"Current state",onS:"On",offS:"Off",done:"Got it",close:"Close",help:"How it works"}
